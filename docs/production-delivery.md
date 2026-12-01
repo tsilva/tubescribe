@@ -1,27 +1,8 @@
 # Production delivery
 
-A successful `CI` completion for a push to `main` triggers `.github/workflows/production-delivery.yml` through `workflow_run`. After secret scanning, it calls the trusted workflow in public `tsilva/.github`, pinned to a reviewed full commit SHA. The privileged job checks out only the shared implementation, rechecks the same latest main commit's already successful CI, syncs its fixed Production allowlist, and submits that exact commit to Vercel with a trusted delivery receipt. It then ends without waiting for the build. Vercel's automatic Git deployments remain disabled so they cannot race synchronization.
+Successful main-push `CI` starts the [Production delivery workflow](../.github/workflows/production-delivery.yml). CI includes the committed-secret scan. The trusted job in public `tsilva/.github`, pinned to a reviewed full commit SHA, checks out only the shared implementation, rechecks successful CI for the exact current main commit, and syncs its fixed Production allowlist.
 
-Vercel's `vercel.deployment.success` repository dispatch starts a separate,
-read-only completion run after automatic production promotion. The workflow and
-helper both validate Vercel's immutable bot identity, this repository/project,
-Production, and the current main SHA. The helper independently verifies the
-provider's READY state, required checks and domain assignment; the deployment's
-exact SHA; its initiating run ID/attempt and pinned shared code; and the same
-successful CI run/attempt. The Production hostname must point to that precise
-deployment ID. Event URLs and aliases are not trusted. Error, cancellation and
-failure events cannot report successful delivery.
-
-The submission run's success means only that Vercel accepted the request. Live
-delivery requires the completion run's verified `Production READY` result.
-The submission job retains the Production environment's access restrictions
-without creating a premature GitHub deployment record; final verification creates
-the deployment record. Existing required reviewers and wait timers still apply.
-Callbacks use separate concurrency groups so they cannot displace pending
-deployment submissions. Both phases use lightweight, fixed hosted runners;
-per-job billing rounding means shorter runner time is not an identical reduction
-in billed minutes. No CI artifacts or caches enter either trusted job, and
-completion never accesses Infisical or changes environment variables.
+After sync succeeds, the pinned prebuilt workflow builds the exact commit on a GitHub Actions runner. It stages the build output as a Vercel Production deployment without assigning domains. Before promotion, it verifies the staged deployment is READY and prebuilt and that Vercel records the expected commit and Actions run. It rechecks the tip of `main` before promoting and then verifies that `tubescribe.tsilva.eu` points to the same deployment. Vercel's automatic Git deployments remain disabled.
 
 Automatic delivery accepts only successful main-push CI from this repository,
 for the same SHA as the delivery run and the current head of `main`. The CI
@@ -39,32 +20,26 @@ The workflow does not run on pull requests or forks, export `.env` files, upload
 
 Automatic secret-change delivery uses a standalone Cloudflare Worker with a private GitHub App, independent of application deployments. Each vault's signed General webhook is restricted to `prod`, `/`, and `secrets.modified`. The relay receives event metadata and never fetches application secrets. It verifies raw-body HMACs and timestamps, stores pending routing metadata durably, coalesces bursts and retries dispatches during GitHub outages. A per-repository installation token starts only the fixed entry workflow on `main`. The relay endpoint is `https://production-deployment-relay.tsilva-production-delivery.workers.dev/infisical`. Webhook activation and per-app live verification are required before calling the automatic path operational.
 
-Use **Actions → Production delivery → Run workflow → main** with an empty
-`verify_deployment_id` to deploy again after fixing a failed workflow. To recover
-a lost completion event without redeploying, supply its exact deployment ID;
-this performs one read-only verification of a current, trusted event-driven
-receipt. Legacy, failed-initiator or superseded deployments are not accepted.
-A relay acknowledgement confirms durable acceptance, and a GitHub dispatch
-acknowledgement confirms only that the run was accepted. Neither confirms
-deployment success. There is no polling schedule. Deployment credentials expire
-after one year and need rotation before expiry.
+Use **Actions → Production delivery → Run workflow → main** to retry delivery
+after CI has passed for the exact current commit. In the delivery log, match
+**Verified staged prebuilt deployment** and **tubescribe.tsilva.eu is serving**
+to the same deployment ID. A relay acknowledgement confirms durable acceptance,
+and a GitHub dispatch acknowledgement confirms that the run was accepted.
+Deployment credentials expire after one year and need rotation before expiry.
 
 Native Infisical syncs are disabled after this workflow has successfully replaced them. Updating a deployment credential in GitHub does not replace application keys in Infisical.
 
 The GitHub Production environment, project-scoped deployment credential, existing application CI and disabled direct Vercel Git deployments remain required.
 
-After successful completion verification, an unprivileged dependent job runs
-the existing three-sample Lighthouse audit against the public production URL.
-It runs for verified `vercel.deployment.success` callbacks and explicit manual
-completion verification, never for submission alone or failed/skipped delivery.
-Pushes no longer audit the previous deployment while CI and delivery are running.
-The standalone **Lighthouse CI** workflow remains manually dispatchable; its
-pinned implementation, sample timings and audit settings are unchanged.
+After the Production alias is verified, an unprivileged dependent job runs the
+existing three-sample Lighthouse audit against the public Production URL.
+The standalone **Lighthouse CI** workflow remains manually dispatchable and
+continues to use the same audit settings and sample timings.
 
 Neon Realtime uses the TubeScribe Infisical project's dedicated `/neon-realtime`
 folder in `prod`. The pinned delivery workflow syncs `NEON_REALTIME_SECRET` as
 a write-only Secret and `NEON_REALTIME_URL` as public Config to Vercel Production
-before submitting the deployment. Rotate the source credential in this folder
+before the build. Rotate the source credential in this folder
 and verify Production delivery for the expected commit. See
 [the Realtime reader](guide.md#neon-realtime-reader) for its scope and verification limits.
 
