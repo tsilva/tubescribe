@@ -57,11 +57,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: tsilva/.github/.github/actions/setup-python-uv@43e720145c935a75996a8f8cc8d5efb8dce3fe1f
         with:
-          version: '0.11.13'
-          python-version: '3.11'
-          enable-cache: true
+          python-version: "3.11"
+          uv-version: "0.11.13"
+          uv-python: "true"
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Install pinned reader package manager
         run: npm install --global pnpm@10.33.0 --ignore-scripts
@@ -95,13 +95,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: tsilva/.github/.github/actions/setup-python-uv@43e720145c935a75996a8f8cc8d5efb8dce3fe1f
         with:
-          version: '0.11.13'
-          python-version: '3.11'
-          enable-cache: true
-          cache-suffix: python-3.11-3.12-3.13-v1
+          python-version: "3.11"
+          uv-version: "0.11.13"
+          uv-python: "true"
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          cache-suffix: python-3.11-3.12-3.13-v1
       - name: Select the weekly media package cache
         id: media
         run: printf 'week=%s\n' "$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
