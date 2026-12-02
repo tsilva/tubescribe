@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: tsilva/.github/.github/actions/setup-python-uv@43e720145c935a75996a8f8cc8d5efb8dce3fe1f
+      - uses: tsilva/.github/.github/actions/setup-python-uv@ffac62436eb8fb235c0e4458edae45b4564e71da
         with:
           python-version: "3.11"
           uv-version: "0.11.13"
@@ -95,7 +95,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: tsilva/.github/.github/actions/setup-python-uv@43e720145c935a75996a8f8cc8d5efb8dce3fe1f
+      - uses: tsilva/.github/.github/actions/setup-python-uv@ffac62436eb8fb235c0e4458edae45b4564e71da
         with:
           python-version: "3.11"
           uv-version: "0.11.13"
