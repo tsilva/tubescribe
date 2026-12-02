@@ -43,7 +43,7 @@ jobs:
     needs: sync
     permissions:
       contents: read
-    uses: tsilva/.github/.github/workflows/vercel-prebuilt.yml@79830a9bca07e5124959e381617ffaa1c2773657
+    uses: tsilva/.github/.github/workflows/vercel-prebuilt.yml@ffac62436eb8fb235c0e4458edae45b4564e71da
     with:
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe
