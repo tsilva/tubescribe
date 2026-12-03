@@ -68,6 +68,51 @@ def record_factory(cursor):
     return lambda values: Record(names, values)
 
 
+_tls_observed = False
+
+
+def _observe_neon_tls(connection):
+    # Temporary diagnostics. Read the SSL object from the connection's own libpq.
+    global _tls_observed
+    if _tls_observed or not connection.info.host.endswith(".neon.tech"):
+        return
+    _tls_observed = True
+    import ctypes
+    import importlib
+    import re
+
+    from psycopg import pq
+
+    group = "unavailable"
+    openssl = "unavailable"
+    mode = connection.info.get_parameters().get("sslmode", "default")
+    if mode not in {"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}:
+        mode = "default"
+    try:
+        module = importlib.import_module(f"psycopg_{pq.__impl__}.pq")
+        lib = ctypes.CDLL(module.__file__)
+        lib.OpenSSL_version.argtypes = [ctypes.c_int]
+        lib.OpenSSL_version.restype = ctypes.c_char_p
+        version = re.match(rb"OpenSSL ([0-9.]+)", lib.OpenSSL_version(0) or b"")
+        if version:
+            openssl = version[1].decode("ascii")
+        lib.PQsslStruct.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        lib.PQsslStruct.restype = ctypes.c_void_p
+        ssl = lib.PQsslStruct(connection.pgconn.pgconn_ptr, b"OpenSSL")
+        if ssl:
+            lib.SSL_ctrl.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long, ctypes.c_void_p]
+            lib.SSL_ctrl.restype = ctypes.c_long
+            lib.SSL_group_to_name.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            lib.SSL_group_to_name.restype = ctypes.c_char_p
+            # SSL_CTRL_GET_NEGOTIATED_GROUP backs OpenSSL's SSL_get_negotiated_group macro.
+            name = lib.SSL_group_to_name(ssl, lib.SSL_ctrl(ssl, 134, 0, None)) or b""
+            if re.fullmatch(rb"[a-zA-Z0-9_-]{1,48}", name):
+                group = name.decode("ascii")
+    except (AttributeError, ImportError, OSError, TypeError, ValueError):
+        pass
+    print(f"tubescribe_neon_tls group={group} sslmode={mode} openssl={openssl}", flush=True)
+
+
 class PostgreSQLConnection:
     dialect = "postgres"
 
@@ -77,6 +122,7 @@ class PostgreSQLConnection:
         self.connection = psycopg.connect(
             url, autocommit=True, row_factory=record_factory, connect_timeout=5
         )
+        _observe_neon_tls(self.connection)
         self.depth = 0
         self.meter = Meter(root) if root is not None else None
         if readonly:
