@@ -78,3 +78,10 @@ pass. Deployment code never activates subscriptions or changes billing. A cloud
 cutover additionally requires verified automatic discovery, manual-only admission,
 saved-result recovery, and signed-in transcript and summary delivery before
 retiring the Mac services.
+
+## Sentry release monitoring
+
+Production builds read `PUBLIC_SENTRY_DSN` from public Config and attach
+browser errors to the exact Git commit in `tsilva/tubescribe`. The shared browser
+build uploads source maps for the listed JavaScript files before creating the
+prebuilt deployment. GitHub Production supplies the upload credential.
