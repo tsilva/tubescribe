@@ -122,7 +122,11 @@ class PostgreSQLConnection:
         self.connection = psycopg.connect(
             url, autocommit=True, row_factory=record_factory, connect_timeout=5
         )
-        _observe_neon_tls(self.connection)
+        try:
+            _observe_neon_tls(self.connection)
+        except Exception:
+            # Diagnostics must never replace a successful database connection.
+            pass
         self.depth = 0
         self.meter = Meter(root) if root is not None else None
         if readonly:
