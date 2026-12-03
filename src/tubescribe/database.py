@@ -73,15 +73,21 @@ _tls_observed = False
 
 def _observe_neon_tls(connection):
     # Temporary diagnostics. Read the SSL object from the connection's own libpq.
-    global _tls_observed
-    if _tls_observed or not connection.info.host.endswith(".neon.tech"):
-        return
-    _tls_observed = True
     import ctypes
     import importlib
     import re
 
     from psycopg import pq
+
+    global _tls_observed
+    if _tls_observed:
+        return
+    pgconn = connection.pgconn
+    if type(pgconn) is not pq.PGconn or not pgconn.ssl_in_use:
+        return
+    if not connection.info.host.endswith(".neon.tech"):
+        return
+    _tls_observed = True
 
     group = "unavailable"
     openssl = "unavailable"
@@ -98,7 +104,7 @@ def _observe_neon_tls(connection):
             openssl = version[1].decode("ascii")
         lib.PQsslStruct.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
         lib.PQsslStruct.restype = ctypes.c_void_p
-        ssl = lib.PQsslStruct(connection.pgconn.pgconn_ptr, b"OpenSSL")
+        ssl = lib.PQsslStruct(pgconn.pgconn_ptr, b"OpenSSL")
         if ssl:
             lib.SSL_ctrl.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long, ctypes.c_void_p]
             lib.SSL_ctrl.restype = ctypes.c_long
