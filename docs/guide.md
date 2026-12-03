@@ -933,6 +933,11 @@ configuration.
 Create a private R2 bucket and connect a Neon database to the Vercel project. Prefer a
 Frankfurt function/database region and the R2 EU jurisdiction. The hosted reader requires Clerk sign-in. Keep non-production deployments protected by Vercel as well. R2 public access stays off: the app serves published resources through its confined routes. Keep the local gateway authenticated and off public ingress.
 
+The PostgreSQL client requires certificate and hostname verification for Neon
+connections. It uses the configured root CA or the packaged CA bundle. The
+locked Psycopg binary's TLS library offers hybrid `X25519MLKEM768` key exchange
+alongside its classical fallback groups.
+
 Configure these Vercel environment variables before deploying:
 
 | Setting | Hosted value |

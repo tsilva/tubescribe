@@ -68,30 +68,44 @@ def record_factory(cursor):
     return lambda values: Record(names, values)
 
 
+def _neon_tls_options(params):
+    hosts = params.get("host", "").split(",")
+    if not all(host.lower().endswith(".neon.tech") for host in hosts):
+        return {}
+
+    from certifi import where
+
+    root_cert = params.get("sslrootcert") or os.getenv("PGSSLROOTCERT") or where()
+    return {"sslmode": "verify-full", "sslrootcert": root_cert}
+
+
 _tls_observed = False
+_tls_probe_started = False
 
 
 def _observe_neon_tls(connection):
     # Temporary diagnostics. Read the SSL object from the connection's own libpq.
+    from psycopg import pq
+
+    global _tls_observed
+    pgconn = connection.pgconn
+    if _tls_observed or type(pgconn) is not pq.PGconn or not pgconn.ssl_in_use:
+        return
+    if not connection.info.host.endswith(".neon.tech"):
+        return
+    _tls_observed = True
+    _log_neon_tls(pgconn, connection.info.get_parameters().get("sslmode"), "database")
+
+
+def _log_neon_tls(pgconn, mode, scope):
     import ctypes
     import importlib
     import re
 
     from psycopg import pq
 
-    global _tls_observed
-    if _tls_observed:
-        return
-    pgconn = connection.pgconn
-    if type(pgconn) is not pq.PGconn or not pgconn.ssl_in_use:
-        return
-    if not connection.info.host.endswith(".neon.tech"):
-        return
-    _tls_observed = True
-
     group = "unavailable"
     openssl = "unavailable"
-    mode = connection.info.get_parameters().get("sslmode", "default")
     if mode not in {"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}:
         mode = "default"
     try:
@@ -116,7 +130,50 @@ def _observe_neon_tls(connection):
                 group = name.decode("ascii")
     except (AttributeError, ImportError, OSError, TypeError, ValueError):
         pass
-    print(f"tubescribe_neon_tls group={group} sslmode={mode} openssl={openssl}", flush=True)
+    print(
+        f"tubescribe_neon_tls group={group} sslmode={mode} openssl={openssl} scope={scope}",
+        flush=True,
+    )
+
+
+def probe_neon_tls():
+    """Temporary production probe. Stop after verified TLS, before authentication."""
+    import select
+
+    from psycopg import conninfo, pq
+
+    global _tls_probe_started
+    url = network_database()
+    if not url or _tls_probe_started:
+        return
+    params = conninfo.conninfo_to_dict(url)
+    tls_options = _neon_tls_options(params)
+    if not tls_options or "," in params["host"]:
+        return
+    _tls_probe_started = True
+    options = conninfo.make_conninfo(
+        host=params["host"],
+        port=params.get("port", "5432"),
+        user="transport_probe",
+        dbname="transport_probe",
+        **tls_options,
+    )
+    conn = pq.PGconn.connect_start(options.encode())
+    try:
+        until = time.monotonic() + 4
+        while (remaining := until - time.monotonic()) > 0:
+            state = conn.connect_poll()
+            if conn.status == pq.ConnStatus.AWAITING_RESPONSE and conn.ssl_in_use:
+                _log_neon_tls(conn, "verify-full", "transport")
+                return
+            if state == pq.PollingStatus.READING:
+                select.select([conn.socket], [], [], remaining)
+            elif state == pq.PollingStatus.WRITING:
+                select.select([], [conn.socket], [], remaining)
+            else:
+                return
+    finally:
+        conn.finish()
 
 
 class PostgreSQLConnection:
@@ -125,8 +182,16 @@ class PostgreSQLConnection:
     def __init__(self, url, *, readonly=False, root=None):
         import psycopg
 
+        try:
+            params = psycopg.conninfo.conninfo_to_dict(url)
+        except psycopg.ProgrammingError:
+            params = {}
         self.connection = psycopg.connect(
-            url, autocommit=True, row_factory=record_factory, connect_timeout=5
+            url,
+            autocommit=True,
+            row_factory=record_factory,
+            connect_timeout=5,
+            **_neon_tls_options(params),
         )
         try:
             _observe_neon_tls(self.connection)
