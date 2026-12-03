@@ -41,11 +41,15 @@ jobs:
     needs: sync
     permissions:
       contents: read
-    uses: tsilva/.github/.github/workflows/production-vercel-prebuilt.yml@main
+      actions: read
+      id-token: write
+    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@f13c0e322fb00aa8bbefdfb8d25a3740734737d2
     with:
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe
       production_domains: '["tubescribe.tsilva.eu"]'
+      public_environment: '["PUBLIC_SENTRY_DSN"]'
+      browser_sources: '["src/tubescribe/dashboard_assets/app.js"]'
       promote: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
