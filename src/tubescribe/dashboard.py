@@ -557,7 +557,8 @@ def make_handler(root: Path, instance: str | None = None, *, public_origins=()):
             bootstrap_source = f" 'sha256-{CLERK_BOOTSTRAP_HASH}'" if path == "/" and status == 200 else ""
             clerk_csp = (
                 f"default-src 'self'; script-src 'self' {access.issuer} https://challenges.cloudflare.com https://*.protect.clerk.com{bootstrap_source}; "
-                f"connect-src 'self' {access.issuer} {live_origin} https://*.protect.clerk.com:* https://clerk-telemetry.com https://*.clerk-telemetry.com; style-src 'self' 'unsafe-inline'; "
+                f"connect-src 'self' {access.issuer} {live_origin} https://*.protect.clerk.com:* https://clerk-telemetry.com https://*.clerk-telemetry.com "
+                "https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; style-src 'self' 'unsafe-inline'; "
                 f"img-src 'self' data: https://i.ytimg.com https://img.clerk.com {access.issuer}; "
                 "frame-src https://challenges.cloudflare.com https://*.protect.clerk.com; worker-src 'self' blob:; "
                 "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
