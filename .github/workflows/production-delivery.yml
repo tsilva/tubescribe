@@ -43,14 +43,17 @@ jobs:
     needs: sync
     permissions:
       contents: read
-    uses: tsilva/.github/.github/workflows/vercel-prebuilt.yml@79830a9bca07e5124959e381617ffaa1c2773657
+    uses: tsilva/.github/.github/workflows/production-sentry-static-prebuilt.yml@main
     with:
+      browser_sources: '["src/tubescribe/dashboard_assets/app.js"]'
+      public_environment: '["PUBLIC_SENTRY_DSN"]'
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe
       production_domains: '["tubescribe.tsilva.eu"]'
       promote: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
   lighthouse:
     name: Audit verified production
