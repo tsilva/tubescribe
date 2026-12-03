@@ -32,9 +32,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/production-delivery.yml@dd51dc519737cdf901362c2f12986e7d13941442
-    with:
-      sync_only: true
+    uses: tsilva/.github/.github/workflows/production-runtime-sync.yml@main
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
@@ -43,7 +41,7 @@ jobs:
     needs: sync
     permissions:
       contents: read
-    uses: tsilva/.github/.github/workflows/vercel-prebuilt.yml@79830a9bca07e5124959e381617ffaa1c2773657
+    uses: tsilva/.github/.github/workflows/production-vercel-prebuilt.yml@main
     with:
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe

@@ -1,8 +1,8 @@
 # Production delivery
 
-Successful main-push `CI` starts the [Production delivery workflow](../.github/workflows/production-delivery.yml). CI includes the committed-secret scan. The trusted job in public `tsilva/.github`, pinned to a reviewed full commit SHA, checks out only the shared implementation, rechecks successful CI for the exact current main commit, and syncs its fixed Production allowlist.
+Successful main-push `CI` starts the [Production delivery workflow](../.github/workflows/production-delivery.yml). CI includes the committed-secret scan. The `production-runtime-sync.yml@main` entry point in public `tsilva/.github` calls the trusted workflow at a reviewed full commit SHA. That job checks out only the shared implementation, rechecks successful CI for the exact current main commit, and syncs its fixed Production allowlist.
 
-After sync succeeds, the pinned prebuilt workflow builds the exact commit on a GitHub Actions runner. It stages the build output as a Vercel Production deployment without assigning domains. Before promotion, it verifies the staged deployment is READY and prebuilt and that Vercel records the expected commit and Actions run. It rechecks the tip of `main` before promoting and then verifies that `tubescribe.tsilva.eu` points to the same deployment. Vercel's automatic Git deployments remain disabled.
+After sync succeeds, `production-vercel-prebuilt.yml@main` builds the exact commit on a GitHub Actions runner. It stages the build output as a Vercel Production deployment without assigning domains. Before promotion, it verifies the staged deployment is READY and prebuilt and that Vercel records the expected commit and Actions run. It rechecks the tip of `main` before promoting and then verifies that `tubescribe.tsilva.eu` points to the same deployment. Vercel's automatic Git deployments remain disabled.
 
 Automatic delivery accepts only successful main-push CI from this repository,
 for the same SHA as the delivery run and the current head of `main`. The CI
@@ -14,7 +14,7 @@ successful. CI artifacts and caches are not imported into the trusted sync job.
 
 Infisical remains the source of application secrets. The shared GitHub reader has Viewer access to the assigned production vaults, and the completed rollout requires its server-side OIDC policy to match the exact approved reusable workflow revision, caller repository IDs, owner ID, main branch and Production context. The trusted `apps.json` selects the source vault and destination from the immutable caller repository ID; app files and inputs cannot change that mapping. The reader itself can access all assigned vaults inside the trusted job. Its token and fetched values never leave that job. The Vercel deployment credential remains in this repository's GitHub Production environment.
 
-The pinned shared source and [trust contract](https://github.com/tsilva/.github/blob/dd51dc519737cdf901362c2f12986e7d13941442/.github/actions/production-delivery/README.md) are authoritative. App repositories retain only the pinned caller workflow. Source/destination mappings, credential handling and boundary tests are maintained centrally. The privileged job runs only the shared code.
+The shared [trust contract](https://github.com/tsilva/.github/blob/main/.github/actions/production-delivery/README.md) describes the protected entry points and the immutable jobs. Source/destination mappings, credential handling and boundary tests are maintained centrally. The privileged job runs only the shared code.
 
 The workflow does not run on pull requests or forks, export `.env` files, upload secret artifacts, delete secret variables, or change preview/development variables. All required source keys and destination targets are checked before writes. Failed CI or sync prevents deployment. Existing production remains live on failure.
 
