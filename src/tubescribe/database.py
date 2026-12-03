@@ -79,125 +79,23 @@ def _neon_tls_options(params):
     return {"sslmode": "verify-full", "sslrootcert": root_cert}
 
 
-_tls_observed = False
-_tls_probe_started = False
+def connect_postgres(url, **options):
+    import psycopg
 
-
-def _observe_neon_tls(connection):
-    # Temporary diagnostics. Read the SSL object from the connection's own libpq.
-    from psycopg import pq
-
-    global _tls_observed
-    pgconn = connection.pgconn
-    if _tls_observed or type(pgconn) is not pq.PGconn or not pgconn.ssl_in_use:
-        return
-    if not connection.info.host.endswith(".neon.tech"):
-        return
-    _tls_observed = True
-    _log_neon_tls(pgconn, connection.info.get_parameters().get("sslmode"), "database")
-
-
-def _log_neon_tls(pgconn, mode, scope):
-    import ctypes
-    import importlib
-    import re
-
-    from psycopg import pq
-
-    group = "unavailable"
-    openssl = "unavailable"
-    if mode not in {"disable", "allow", "prefer", "require", "verify-ca", "verify-full"}:
-        mode = "default"
     try:
-        module = importlib.import_module(f"psycopg_{pq.__impl__}.pq")
-        lib = ctypes.CDLL(module.__file__)
-        lib.OpenSSL_version.argtypes = [ctypes.c_int]
-        lib.OpenSSL_version.restype = ctypes.c_char_p
-        version = re.match(rb"OpenSSL ([0-9.]+)", lib.OpenSSL_version(0) or b"")
-        if version:
-            openssl = version[1].decode("ascii")
-        lib.PQsslStruct.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
-        lib.PQsslStruct.restype = ctypes.c_void_p
-        ssl = lib.PQsslStruct(pgconn.pgconn_ptr, b"OpenSSL")
-        if ssl:
-            lib.SSL_ctrl.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long, ctypes.c_void_p]
-            lib.SSL_ctrl.restype = ctypes.c_long
-            lib.SSL_group_to_name.argtypes = [ctypes.c_void_p, ctypes.c_int]
-            lib.SSL_group_to_name.restype = ctypes.c_char_p
-            # SSL_CTRL_GET_NEGOTIATED_GROUP backs OpenSSL's SSL_get_negotiated_group macro.
-            name = lib.SSL_group_to_name(ssl, lib.SSL_ctrl(ssl, 134, 0, None)) or b""
-            if re.fullmatch(rb"[a-zA-Z0-9_-]{1,48}", name):
-                group = name.decode("ascii")
-    except (AttributeError, ImportError, OSError, TypeError, ValueError):
-        pass
-    print(
-        f"tubescribe_neon_tls group={group} sslmode={mode} openssl={openssl} scope={scope}",
-        flush=True,
-    )
-
-
-def probe_neon_tls():
-    """Temporary production probe. Stop after verified TLS, before authentication."""
-    import select
-
-    from psycopg import conninfo, pq
-
-    global _tls_probe_started
-    url = network_database()
-    if not url or _tls_probe_started:
-        return
-    params = conninfo.conninfo_to_dict(url)
-    tls_options = _neon_tls_options(params)
-    if not tls_options or "," in params["host"]:
-        return
-    _tls_probe_started = True
-    options = conninfo.make_conninfo(
-        host=params["host"],
-        port=params.get("port", "5432"),
-        user="transport_probe",
-        dbname="transport_probe",
-        **tls_options,
-    )
-    conn = pq.PGconn.connect_start(options.encode())
-    try:
-        until = time.monotonic() + 4
-        while (remaining := until - time.monotonic()) > 0:
-            state = conn.connect_poll()
-            if conn.status == pq.ConnStatus.AWAITING_RESPONSE and conn.ssl_in_use:
-                _log_neon_tls(conn, "verify-full", "transport")
-                return
-            if state == pq.PollingStatus.READING:
-                select.select([conn.socket], [], [], remaining)
-            elif state == pq.PollingStatus.WRITING:
-                select.select([], [conn.socket], [], remaining)
-            else:
-                return
-    finally:
-        conn.finish()
+        params = psycopg.conninfo.conninfo_to_dict(url)
+    except psycopg.ProgrammingError:
+        params = {}
+    return psycopg.connect(url, **options, **_neon_tls_options(params))
 
 
 class PostgreSQLConnection:
     dialect = "postgres"
 
     def __init__(self, url, *, readonly=False, root=None):
-        import psycopg
-
-        try:
-            params = psycopg.conninfo.conninfo_to_dict(url)
-        except psycopg.ProgrammingError:
-            params = {}
-        self.connection = psycopg.connect(
-            url,
-            autocommit=True,
-            row_factory=record_factory,
-            connect_timeout=5,
-            **_neon_tls_options(params),
+        self.connection = connect_postgres(
+            url, autocommit=True, row_factory=record_factory, connect_timeout=5
         )
-        try:
-            _observe_neon_tls(self.connection)
-        except Exception:
-            # Diagnostics must never replace a successful database connection.
-            pass
         self.depth = 0
         self.meter = Meter(root) if root is not None else None
         if readonly:

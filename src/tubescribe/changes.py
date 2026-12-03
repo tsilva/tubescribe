@@ -5,6 +5,8 @@ import time
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
+from .database import connect_postgres
+
 
 def revisions(db):
     return dict(tuple(row) for row in db.execute("SELECT scope,revision FROM catalogue_revisions"))
@@ -13,14 +15,12 @@ def revisions(db):
 @contextmanager
 def notifications(*, stop=None):
     """LISTEN must use a direct session, never a transaction-pool connection."""
-    import psycopg
-
     url = (
         os.environ.get("TUBESCRIBE_DATABASE_UNPOOLED_URL") or os.environ["TUBESCRIBE_DATABASE_URL"]
     )
     if "-pooler." in (urlsplit(url).hostname or ""):
         raise ValueError("Queue notifications require TUBESCRIBE_DATABASE_UNPOOLED_URL")
-    with psycopg.connect(url, autocommit=True, connect_timeout=5) as connection:
+    with connect_postgres(url, autocommit=True, connect_timeout=5) as connection:
         schema = connection.execute("SELECT current_schema()").fetchone()[0]
         connection.execute("LISTEN tubescribe_changes")
 
