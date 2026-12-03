@@ -2713,6 +2713,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "boto3" },
+    { name = "certifi" },
     { name = "clerk-backend-api" },
     { name = "httpx" },
     { name = "psycopg", extra = ["binary"] },
@@ -2754,6 +2755,7 @@ rehearsal = [
 requires-dist = [
     { name = "av", marker = "extra == 'asr'", specifier = "<17" },
     { name = "boto3", specifier = ">=1.35" },
+    { name = "certifi", specifier = ">=2026.10.23" },
     { name = "boto3", marker = "extra == 'cloud'", specifier = ">=1.35" },
     { name = "clerk-backend-api", specifier = ">=7.0.0" },
     { name = "fastapi", marker = "extra == 'asr'", specifier = ">=0.115" },
