@@ -32,9 +32,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/production-delivery.yml@dd51dc519737cdf901362c2f12986e7d13941442
-    with:
-      sync_only: true
+    uses: tsilva/.github/.github/workflows/production-runtime-sync.yml@main
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
@@ -43,17 +41,18 @@ jobs:
     needs: sync
     permissions:
       contents: read
-    uses: tsilva/.github/.github/workflows/production-sentry-static-prebuilt.yml@main
+      actions: read
+      id-token: write
+    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@f13c0e322fb00aa8bbefdfb8d25a3740734737d2
     with:
-      browser_sources: '["src/tubescribe/dashboard_assets/app.js"]'
-      public_environment: '["PUBLIC_SENTRY_DSN"]'
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe
       production_domains: '["tubescribe.tsilva.eu"]'
+      public_environment: '["PUBLIC_SENTRY_DSN"]'
+      browser_sources: '["src/tubescribe/dashboard_assets/app.js"]'
       promote: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
   lighthouse:
     name: Audit verified production
