@@ -555,11 +555,20 @@ def make_handler(root: Path, instance: str | None = None, *, public_origins=()):
 
             live_origin = realtime_origin() or ""
             bootstrap_source = f" 'sha256-{CLERK_BOOTSTRAP_HASH}'" if path == "/" and status == 200 else ""
+            google_tag_source = (
+                " https://www.googletagmanager.com"
+                if bootstrap_source and os.environ.get("VERCEL_ENV") == "production"
+                and os.environ.get("PUBLIC_GA_MEASUREMENT_ID")
+                else ""
+            )
+            analytics_sources = (
+                f"{google_tag_source} https://*.google-analytics.com" if google_tag_source else ""
+            )
             clerk_csp = (
-                f"default-src 'self'; script-src 'self' {access.issuer} https://challenges.cloudflare.com https://*.protect.clerk.com{bootstrap_source}; "
+                f"default-src 'self'; script-src 'self' {access.issuer} https://challenges.cloudflare.com https://*.protect.clerk.com{bootstrap_source}{google_tag_source}; "
                 f"connect-src 'self' {access.issuer} {live_origin} https://*.protect.clerk.com:* https://clerk-telemetry.com https://*.clerk-telemetry.com "
-                "https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; style-src 'self' 'unsafe-inline'; "
-                f"img-src 'self' data: https://i.ytimg.com https://img.clerk.com {access.issuer}; "
+                f"https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io{analytics_sources}; style-src 'self' 'unsafe-inline'; "
+                f"img-src 'self' data: https://i.ytimg.com https://img.clerk.com {access.issuer}{analytics_sources}; "
                 "frame-src https://challenges.cloudflare.com https://*.protect.clerk.com; worker-src 'self' blob:; "
                 "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
                 if access.enabled
