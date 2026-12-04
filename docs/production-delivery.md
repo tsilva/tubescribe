@@ -82,3 +82,10 @@ retiring the Mac services.
 ## Sentry release monitoring
 
 The Production build supplies `PUBLIC_SENTRY_DSN` from public Config. The shared workflow seals browser source maps, then uploads them to `tsilva/tubescribe` under the exact deployment commit using the trusted Production job. Promotion requires Sentry to confirm the upload. The app build and Vercel runtime never receive the upload key.
+
+## Production analytics
+
+The shared delivery workflow syncs `PUBLIC_GA_MEASUREMENT_ID` from the
+Production vault root as Vercel Config. The root dashboard exposes a Google
+Analytics opt-in on `tubescribe.tsilva.eu` when the value is configured. GA4
+loads after opt-in and reports a page view for the site root.
