@@ -17,7 +17,7 @@ concurrency:
 jobs:
   secrets:
     name: Scan committed secrets without credentials
-    uses: tsilva/.github/.github/workflows/secret-scanning.yml@03ec8cb8fd2ec391e504be05c9278c934937471c
+    uses: tsilva/.github/.github/workflows/secret-scanning.yml@0838d117e99dd59e0b4c6cf1764ddbb949bb0415
     with:
       current_files: true
 
