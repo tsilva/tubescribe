@@ -1,7 +1,10 @@
 name: Lighthouse CI
 
 on:
-  workflow_call:
+  workflow_run:
+    workflows: [Production delivery]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions: {}
@@ -12,7 +15,16 @@ concurrency:
 
 jobs:
   audit:
-    uses: tsilva/.github/.github/workflows/lighthouse-ci.yml@main
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_sha == github.sha &&
+        github.event.workflow_run.path == '.github/workflows/production-delivery.yml' &&
+        github.event.workflow_run.head_repository.id == github.repository_id))
+    permissions:
+      contents: read
+      id-token: write
+    uses: tsilva/.github/.github/workflows/protected-lighthouse-ci.yml@d707289f70a531b080a3926afd7ffe6242a2eb38
     with:
-      url: "https://tubescribe.tsilva.eu/"
-      sample_timings: true
+      sample-timings: true
