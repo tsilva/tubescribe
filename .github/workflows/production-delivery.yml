@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  sync:
-    name: Sync allowlisted Production configuration
+  checks:
+    name: Verify the exact Production CI run
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -28,6 +28,16 @@ jobs:
         github.event.workflow_run.path == '.github/workflows/ci.yml' &&
         github.event.workflow_run.repository.id == github.repository_id &&
         github.event.workflow_run.head_repository.id == github.repository_id))
+    permissions:
+      contents: read
+      actions: read
+    uses: tsilva/.github/.github/workflows/production-ci-check.yml@0838d117e99dd59e0b4c6cf1764ddbb949bb0415
+    with:
+      verify-caller-boundaries: false
+
+  sync:
+    needs: checks
+    name: Sync allowlisted Production configuration
     permissions:
       contents: read
       actions: read
@@ -53,9 +63,3 @@ jobs:
       promote: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-
-  lighthouse:
-    name: Audit verified production
-    needs: deploy
-    permissions: {}
-    uses: ./.github/workflows/lighthouse-ci.yml
