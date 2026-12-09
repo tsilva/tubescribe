@@ -19,7 +19,7 @@ uv --config-file uv.toml sync --locked
 scripts/tubescribe --help
 ```
 
-The wrapper runs `uv --config-file uv.toml run --locked tubescribe`, ensuring machine-specific uv configuration cannot change resolution. Both `pyproject.toml` and the explicit `uv.toml` preserve a **seven-day package age cutoff** and the existing bad-package exclusions. `uv.lock` records exact dependency versions and hashes. Refresh deliberately with `uv --config-file uv.toml lock --upgrade`; do not bypass the cutoff to fix download errors.
+The wrapper runs `uv --config-file uv.toml run --locked tubescribe`, ensuring machine-specific uv configuration cannot change resolution. Both `pyproject.toml` and the explicit `uv.toml` preserve a **24-hour package age cutoff** and the existing bad-package exclusions. `uv.lock` records exact dependency versions and hashes. Refresh deliberately with `uv --config-file uv.toml lock --upgrade`; do not bypass the cutoff to fix download errors.
 
 For a global command that follows source edits, install the editable tool:
 
@@ -957,7 +957,7 @@ production domain and the five DNS-only CNAME records shown by Clerk (frontend A
 account portal, and email/DKIM). The vanilla JavaScript reader uses Clerk's hosted sign-in
 and user components, styled to match the reader. The signed-out page shows one sign-in
 card; library status and Refresh appear after authentication. Its pinned ClerkJS/UI
-versions obey the seven-day package cutoff. The reader document includes the public
+versions obey the 24-hour package cutoff. The reader document includes the public
 configuration and preloads both pinned scripts. A hash-authorized startup script
 preloads the sign-in chunk and its direct dependencies at low priority while Clerk
 checks the session. When updating the pinned UI package, verify the SignIn dependency

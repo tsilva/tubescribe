@@ -42,7 +42,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.uv]
-exclude-newer = "7 days"
+exclude-newer = "24 hours"
 constraint-dependencies = ["mistralai!=2.4.6", "guardrails-ai!=0.10.1"]
 
 [dependency-groups]
