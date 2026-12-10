@@ -1342,7 +1342,7 @@ The browser bundle is committed for Python/container packaging. Rebuild it with
 `pnpm install --frozen-lockfile --ignore-scripts && pnpm run build:reader`.
 `scripts/verify` runs Node lifecycle/security tests, checks bundle reproducibility,
 then runs the Python suite. The official SDK is pinned to `0.1.1`, published more
-than seven days before its adoption; the package manager's age and exotic-source
+than 24 hours before its adoption; the package manager's age and exotic-source
 guards remain enabled. Neither build nor verification activates cloud Realtime.
 
 ### Schema upgrades and automated verification
