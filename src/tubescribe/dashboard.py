@@ -678,6 +678,18 @@ def make_handler(root: Path, instance: str | None = None, *, public_origins=()):
                 if url.path == "/auth/config":
                     self.send_json(reader_configuration())
                     return
+                if url.path == "/api/production-readiness":
+                    if not access.enabled or not (user_id := access.session_user(self.headers)):
+                        self.send_json({"error": "Sign in required"}, 401)
+                        return
+                    if not access.owns_library(user_id, allow_claim=False):
+                        self.send_json({"error": "Library owner access is required"}, 403)
+                        return
+                    from .production_readiness import check
+
+                    outcome, code = check(query.get("check", []))
+                    self.send_json(outcome, code)
+                    return
                 if url.path == "/api/realtime-authorization":
                     if not access.enabled:
                         self.send_json({"error": "Hosted authentication is required"}, 503)

@@ -115,13 +115,15 @@ class ClerkAccess:
         user_id = self.session_user(headers)
         return ReaderIdentity(user_id, self.owns_library(user_id)) if user_id else None
 
-    def owns_library(self, user_id):
+    def owns_library(self, user_id, *, allow_claim=True):
         with closing(connect(self.root, readonly=True)) as db:
             row = db.execute("SELECT * FROM reader_library WHERE id='archive'").fetchone()
         if row is None or row["issuer"] != self.issuer:
             return False
         if row["clerk_user_id"]:
             return row["clerk_user_id"] == user_id
+        if not allow_claim:
+            return False
         # Email is used only to claim the preassigned library once. Never trust
         # browser data or optional JWT email claims; ask Clerk for the user record.
         from clerk_backend_api import Clerk

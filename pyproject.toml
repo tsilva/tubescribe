@@ -41,6 +41,9 @@ tubescribe = "tubescribe.cli:main"
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build.targets.wheel]
+artifacts = ["src/tubescribe/_runvault/**"]
+
 [tool.uv]
 exclude-newer = "24 hours"
 constraint-dependencies = ["mistralai!=2.4.6", "guardrails-ai!=0.10.1"]

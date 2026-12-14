@@ -1,0 +1,49 @@
+{
+  "runvault_revision": "dfe03baaff7fd0123d0c3d7b24b34021a3b21423",
+  "services": {
+    "openrouter": {
+      "policy": {
+        "project": "5078c850-3f93-46d8-8afe-82107df8b931",
+        "bundle": "local-tubescribe-openrouter-runvault",
+        "bundle_id": "d75de226-0024-4d17-b782-b53c436d4909",
+        "service": "tubescribe-openrouter",
+        "service_id": "744c6635-c91c-4547-869e-2c198cf54c85",
+        "issuer_uid": 501,
+        "proxy": "127.0.0.1:18353",
+        "max_seconds": 900,
+        "source": {
+          "project": "1f9874ad-12bc-44a6-b0aa-59027a494b70",
+          "environment": "prod",
+          "folder": "/openrouter",
+          "key": "OPENROUTER_API_KEY"
+        },
+        "route": {
+          "kind": "tubescribe-openrouter",
+          "placeholder": "tubescribe_openrouter_proxy_placeholder"
+        }
+      }
+    },
+    "apify": {
+      "policy": {
+        "project": "5078c850-3f93-46d8-8afe-82107df8b931",
+        "bundle": "tubescribe-production-media-runvault",
+        "bundle_id": "39e57990-00a2-4f90-8077-31c890190599",
+        "service": "tubescribe-apify",
+        "service_id": "5b5dc21c-0a05-4548-9cc3-b69e97029a1f",
+        "issuer_uid": 501,
+        "proxy": "127.0.0.1:18354",
+        "max_seconds": 900,
+        "source": {
+          "project": "1f9874ad-12bc-44a6-b0aa-59027a494b70",
+          "environment": "prod",
+          "folder": "/apify",
+          "key": "APIFY_TOKEN"
+        },
+        "route": {
+          "kind": "tubescribe-apify",
+          "placeholder": "tubescribe_apify_proxy_placeholder"
+        }
+      }
+    }
+  }
+}

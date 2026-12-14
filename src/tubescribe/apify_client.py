@@ -53,6 +53,16 @@ def perform(request, client):
         return response.json()
 
     operation = request["operation"]
+    if operation == "probe":
+        if request != {"operation": "probe"}:
+            raise ValueError("Invalid media readiness request")
+        runs = api("GET", f"/actors/{ACTOR}/runs", params={"desc": "true", "limit": 1})
+        items = runs["data"]["items"]
+        if not isinstance(items, list) or len(items) > 1 or any(
+            not isinstance(run, dict) or run.get("actId") != ACTOR for run in items
+        ):
+            raise ValueError("Unexpected media actor response")
+        return {"provider_ready": True}
     if operation == "start":
         video = request["video_id"]
         nonce = request["nonce"]

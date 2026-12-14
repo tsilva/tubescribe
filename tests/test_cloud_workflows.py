@@ -278,19 +278,42 @@ class CloudPipeline(unittest.TestCase):
         self.assertFalse(canonical(self.store, identifier, "run-duplicate"))
 
     def test_new_deployment_replaces_discovery_clock_without_restarting_selected_work(self):
-        from tubescribe.workflow_dispatch import registration, running
+        from tubescribe import workflow_dispatch as dispatch
+        from tubescribe.workflows import discovery_clock
 
-        key = "cloud/control/discovery.json"
-        self.store.blobs.put(key, b'{"run_id":"old-clock","deployment_id":"old-deployment"}')
-        with patch.dict(os.environ, {"VERCEL_DEPLOYMENT_ID": "new-deployment"}), patch(
-            "tubescribe.workflow_dispatch.workflow.Run",
-            return_value=Mock(status=AsyncMock(return_value="running")),
-        ) as lookup:
-            self.assertFalse(asyncio.run(running(self.store, key, current_deployment=True)))
-            lookup.assert_not_called()
-            self.assertTrue(asyncio.run(running(self.store, key)))
-            self.assertEqual(registration(Mock(run_id="new-clock")),
-                             {"run_id": "new-clock", "deployment_id": "new-deployment"})
+        identifier, _ = self.select()
+        discovery_key = "cloud/control/discovery.json"
+        selection_key = "cloud/control/selections/" + identifier + ".json"
+        self.store.blobs.put(discovery_key, b'{"run_id":"old-clock","deployment_id":"old-deployment"}')
+        selection_registration = b'{"run_id":"old-selection","deployment_id":"old-deployment"}'
+        self.store.blobs.put(selection_key, selection_registration)
+        selection_state = self.store.submission(identifier)["state"]
+
+        @contextmanager
+        def archive():
+            yield self.store
+
+        new_clock = {"run_id": "new-clock", "deployment_id": "new-deployment"}
+        with (
+            patch.dict(os.environ, {"VERCEL_DEPLOYMENT_ID": "new-deployment"}),
+            patch.object(dispatch, "archive", archive),
+            patch.object(dispatch, "enabled", return_value=True),
+            patch.object(dispatch.workflow, "start", new_callable=AsyncMock) as start,
+            patch.object(dispatch.workflow, "Run") as lookup,
+        ):
+            start.return_value = Mock(run_id="new-clock")
+            lookup.return_value.status = AsyncMock(return_value="running")
+            self.assertEqual(asyncio.run(dispatch.maintain())["started"], 0)
+            self.assertEqual(json.loads(self.store.read_key(discovery_key)), new_clock)
+            lookup.assert_called_once_with("old-selection")
+
+            with patch.dict(os.environ, {"VERCEL_DEPLOYMENT_ID": "old-deployment"}):
+                self.assertEqual(asyncio.run(dispatch.rotate_clock("old-clock")), new_clock)
+
+            self.assertEqual(asyncio.run(dispatch.maintain())["started"], 0)
+            start.assert_awaited_once_with(discovery_clock)
+            self.assertEqual(self.store.read_key(selection_key), selection_registration)
+            self.assertEqual(self.store.submission(identifier)["state"], selection_state)
 
     def test_failed_media_retries_have_separate_bounded_result_keys(self):
         start, stop = AsyncMock(), AsyncMock()
@@ -415,6 +438,30 @@ class BoundedAgent(unittest.TestCase):
 
 
 class CloudCredentials(unittest.TestCase):
+    def test_runvault_canary_rejects_an_application_dispatch(self):
+        from tubescribe.cloud_auth import workflow_send
+
+        with patch("tubescribe.runvault_cloud.launch") as launch:
+            with self.assertRaisesRegex(ValueError, "only accepts provider probes"):
+                workflow_send({"operation": "chat"}, runvault_readiness=True)
+            launch.assert_not_called()
+
+    def test_selected_runvault_transport_keeps_its_own_authentication_path(self):
+        from tubescribe.cloud_auth import workflow_send
+
+        with patch.dict(os.environ, {
+            "VERCEL_ENV": "production", "TUBESCRIBE_CLOUD_TRANSPORT": "agent-vault",
+        }, clear=True), patch("tubescribe.runvault_cloud.launch", return_value={"status": 200}) as launch, patch(
+            "tubescribe.cloud_auth.workflow_proxy"
+        ) as legacy:
+            self.assertEqual(workflow_send({"operation": "probe"}, service="apify"), {"status": 200})
+            self.assertEqual(launch.call_args.kwargs["service"], "apify")
+            self.assertNotIn("assertion", launch.call_args.kwargs)
+            launch.side_effect = ValueError("unapproved fixture identity")
+            with self.assertRaisesRegex(ValueError, "unapproved fixture identity"):
+                workflow_send({"operation": "probe"}, service="apify")
+            legacy.assert_not_called()
+
     def test_clean_snapshot_source_has_an_explicit_python_and_no_credentials(self):
         from tubescribe.cloud_sandbox import start_box
         missing = RuntimeError("Synthetic absence")

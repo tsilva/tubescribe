@@ -5,12 +5,13 @@ import json
 import os
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from vercel import workflow
 
+from .database import connect
 from .execution import ClaimBusy, lease
 from .manual_queue import lane_filter
 from .storage import Store
@@ -57,6 +58,21 @@ async def running(store, key, *, current_deployment=False):
 
 def registration(run):
     return {"run_id": run.run_id, "deployment_id": os.environ.get("VERCEL_DEPLOYMENT_ID")}
+
+
+def pending_selections():
+    counts = {"queued": 0, "active": 0}
+    with TemporaryDirectory(prefix="tubescribe-workflow-status-") as directory:
+        root = Path(directory)
+        validate_runtime(root)
+        with closing(connect(root, readonly=True, must_exist=True)) as db:
+            rows = db.execute(
+                "SELECT state, COUNT(*) FROM submissions WHERE state IN ('queued','active') AND "
+                + lane_filter(True)
+                + " GROUP BY state"
+            ).fetchall()
+    counts.update({row[0]: row[1] for row in rows})
+    return counts
 
 
 async def rotate_clock(expected_run_id):

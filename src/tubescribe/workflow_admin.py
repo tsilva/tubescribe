@@ -4,11 +4,16 @@ import json
 import os
 import re
 
+from .cloud_auth import configured_transport
+
 REQUIRED = (
     "TUBESCRIBE_DATABASE_URL", "TUBESCRIBE_S3_BUCKET", "TUBESCRIBE_S3_ENDPOINT",
     "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+    "CRON_SECRET",
+)
+AGENT_VAULT_REQUIRED = (
     "INFISICAL_AGENT_VAULT_PROXY_TOKEN",
-    "TUBESCRIBE_VAULT_CA_FINGERPRINT", "CRON_SECRET",
+    "TUBESCRIBE_VAULT_CA_FINGERPRINT",
     "TUBESCRIBE_APIFY_VAULT_SESSION_TOKEN",
 )
 
@@ -17,12 +22,26 @@ def check(env=None):
     env = os.environ if env is None else env
     missing = [name for name in REQUIRED if not env.get(name)]
     invalid = []
-    mode = env.get("TUBESCRIBE_VAULT_AUTH", "oidc")
-    credential = "INFISICAL_AGENT_VAULT_SESSION_TOKEN" if mode == "session" else "TUBESCRIBE_INFISICAL_IDENTITY_ID"
-    if not env.get(credential):
-        missing.append(credential)
-    if mode not in {"oidc", "session"}:
-        invalid.append("TUBESCRIBE_VAULT_AUTH")
+    transport = configured_transport(env)
+    if transport == "runvault":
+        from .runvault_cloud import SERVICES, settings
+
+        missing.extend(key for key, _, _ in SERVICES.values() if not env.get(key))
+
+        try:
+            settings(env)
+        except (KeyError, OSError, TypeError, ValueError):
+            invalid.append("TUBESCRIBE_RUNVAULT_CONFIG")
+    elif transport == "agent-vault":
+        missing.extend(name for name in AGENT_VAULT_REQUIRED if not env.get(name))
+        mode = env.get("TUBESCRIBE_VAULT_AUTH", "oidc")
+        credential = "INFISICAL_AGENT_VAULT_SESSION_TOKEN" if mode == "session" else "TUBESCRIBE_INFISICAL_IDENTITY_ID"
+        if not env.get(credential):
+            missing.append(credential)
+        if mode not in {"oidc", "session"}:
+            invalid.append("TUBESCRIBE_VAULT_AUTH")
+    else:
+        invalid.append("TUBESCRIBE_CLOUD_TRANSPORT")
     image, snapshot = env.get("TUBESCRIBE_MEDIA_IMAGE"), env.get("TUBESCRIBE_MEDIA_SNAPSHOT")
     if bool(image) == bool(snapshot):
         invalid.append("TUBESCRIBE_MEDIA_IMAGE/TUBESCRIBE_MEDIA_SNAPSHOT")
