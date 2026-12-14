@@ -1,11 +1,12 @@
 import copy
 import importlib.util
+import json
 import shutil
 import struct
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 from tubescribe import runvault_cloud
@@ -92,6 +93,34 @@ class RunvaultPrebuilt(unittest.TestCase):
             self.assertFalse(executable.stat().st_mode & 0o100)
             with self.assertRaisesRegex(ValueError, "differs from its pin"):
                 runvault_cloud.settings({"VERCEL": "1"})
+
+    def test_only_selected_credential_reaches_the_issuer_pipe(self):
+        environment = {
+            "PATH": "/usr/bin:/bin",
+            "APIFY_TOKEN": "fixture_apify_value",
+            "OPENROUTER_API_KEY": "fixture_openrouter_value",
+        }
+        for service, key in package_runvault.SERVICES.items():
+            process = MagicMock()
+            process.poll.return_value = None
+            with (
+                self.subTest(service=service),
+                patch.object(runvault_cloud, "settings", return_value=(self.binary, self.bindings["services"])),
+                patch.object(runvault_cloud.subprocess, "Popen", return_value=process) as start,
+                patch.object(runvault_cloud, "readiness", side_effect=ValueError("fixture stops before network")),
+                self.assertRaisesRegex(ValueError, "fixture stops before network"),
+            ):
+                runvault_cloud.launch(b"{}", environment=environment, service=service)
+            bootstrap = process.stdin.__enter__.return_value.write.call_args.args[0]
+            self.assertEqual(json.loads(bootstrap)["authentication"], {
+                "kind": "provisioned", "credential": environment[key],
+            })
+            for name in package_runvault.SERVICES.values():
+                self.assertNotIn(name, start.call_args.kwargs["env"])
+                self.assertNotIn(environment[name], start.call_args.args[0])
+                if name != key:
+                    self.assertNotIn(environment[name].encode(), bootstrap)
+            process.terminate.assert_called_once()
 
     def test_binary_and_revision_rejections(self):
         for fixture in (fixture_binary(machine=183), fixture_binary(dynamic=True), b"uncompiled"):
