@@ -37,6 +37,17 @@ jobs:
 
   sync:
     needs: checks
+    name: Sync allowlisted Production configuration
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: tsilva/.github/.github/workflows/production-ga4-runtime-sync.yml@92389e24ab43d2603bdb379d823cdabf019117e0
+    secrets:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+  sync-runvault:
+    needs: sync
     name: Sync the two Runvault Production keys
     permissions:
       contents: read
@@ -50,8 +61,8 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
   deploy:
-    name: Build and stage the synced CI commit
-    needs: sync
+    name: Build, stage and promote the synced CI commit
+    needs: sync-runvault
     permissions:
       contents: read
       actions: read
@@ -64,6 +75,6 @@ jobs:
       public_environment: '["PUBLIC_SENTRY_DSN","PUBLIC_GA_MEASUREMENT_ID"]'
       browser_sources: '["src/tubescribe/dashboard_assets/app.js"]'
       tubescribe_runvault: true
-      promote: false
+      promote: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
