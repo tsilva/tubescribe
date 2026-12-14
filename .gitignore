@@ -24,3 +24,4 @@ models/
 /.internal/
 
 /.runbox.yaml
+/src/tubescribe/_runvault/

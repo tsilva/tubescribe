@@ -257,12 +257,37 @@ def workflow_proxy(env):
             proxy.stderr.close()
 
 
-def workflow_send(request, *, probe=False, service="openrouter"):
-    """Native Agent Vault inside a bounded Function; never inside a media VM."""
+def configured_transport(environment):
+    if environment.get("VERCEL_ENV") == "production":
+        return "runvault"
+    return environment.get("TUBESCRIBE_CLOUD_TRANSPORT", "agent-vault")
+
+
+def workflow_send(request, *, probe=False, service="openrouter", request_token=None, runvault_readiness=False):
+    """Run the selected provider transport inside a bounded Function."""
+    transport = configured_transport(os.environ)
+    if runvault_readiness:
+        if request != {"operation": "probe"} or probe or service not in {"openrouter", "apify"}:
+            raise ValueError("The Runvault readiness override only accepts provider probes")
+        transport = "runvault"
+    if transport == "runvault":
+        from .runvault_cloud import launch as runvault_launch
+
+        with _PROXY_LOCK:
+            return runvault_launch(
+                json.dumps(request).encode(), environment=os.environ,
+                probe=probe, service=service,
+            )
+    if transport != "agent-vault":
+        raise CloudProxyError("proxy-binding")
     from vercel.headers import get_headers
 
+    headers = get_headers() or {}
+    invocation_token = next(
+        (value for name, value in headers.items() if name.lower() == "x-vercel-oidc-token"), None
+    )
+    token = request_token or invocation_token or os.environ.get("VERCEL_OIDC_TOKEN")
     env = dict(os.environ)
-    token = (get_headers() or {}).get("x-vercel-oidc-token") or env.get("VERCEL_OIDC_TOKEN")
     if service != "apify" and env.get("TUBESCRIBE_VAULT_AUTH", "oidc") != "session" and not token and not env.get("VERCEL_OIDC_TOKEN_FILE"):
         raise ValueError("Fresh workload identity is required; local credential fallback is disabled")
     if token:

@@ -744,7 +744,7 @@ speaker anchors and publications remain in the private archive.
    restores the hourly cadence for that channel. Larger libraries rotate across
    polls. Dispatch keeps at most ten selected runs in flight and
    fills a freed slot when a run completes.
-2. A separate Agent Vault capability starts the pinned Apify media downloader
+2. The scoped Runvault route starts the pinned Apify media downloader
    for the selected video. Its asynchronous run ID and reported usage are saved
    before advancing. Workflow sleeps between polls, resumes the same timed-out
    run at most twice, and reuses a completed stored file. A lost submission
@@ -765,8 +765,7 @@ speaker anchors and publications remain in the private archive.
 4. Enrichment and summary steps issue at most one new OpenRouter model call per
    invocation. Saved calls reconstruct context on resume. Frame tools start
    separate media Sandboxes and suspend until their outputs are ready. Those
-   machines receive no database credentials, model key, Agent Vault capability
-   or model workload.
+   machines receive only media and object-specific storage capabilities.
 5. Existing checksum-verified publication code saves the transcript, figures and
    summary for the live reader. Retries skip completed work. Unknown paid outcomes
    retain their intent markers and require review; retries never clear them.
@@ -779,6 +778,31 @@ refresh continues with eligible channels before waiting for any pending retry.
 Exhausted channels stay skipped for the same inputs. The all-channels digest
 waits for current, valid channel digests.
 
+The authenticated `/api/maintenance?check=providers` check verifies OpenRouter
+key metadata and read access to the pinned Apify actor. It performs no
+inference, download, or dispatch. A successful response is HTTP 204. A
+failure returns HTTP 503 with the service name in the response header.
+
+Vercel Production uses the pinned Runvault executable and manifest bundled
+in both the web and Workflow functions. The trusted GitHub Actions sync
+delivers `OPENROUTER_API_KEY` from Production `/openrouter` and
+`APIFY_TOKEN` from Production `/apify` as sensitive runtime variables.
+The provider launcher writes only the selected service credential to the
+broker's standard input. The provider client receives its placeholder,
+local proxy address, and public CA.
+
+On the staged Production deployment, the signed-in library owner can use
+`/api/production-readiness?check=providers` to check both routes. Success
+shows `runvault` and a passing result for OpenRouter and Apify. The endpoint
+reads key and actor metadata without starting a model or actor. Repeat on
+the canonical hostname after promotion.
+
+Before retiring the old grants, use the signed-in owner's
+`/api/production-readiness?check=workflow-queue` diagnostic. It returns counts
+of queued and active selections and rollups from the durable database.
+Use the Workflow dashboard to verify deployment ownership and let
+work pinned to the previous deployment finish.
+
 Configure these **Production-only** bindings through the reviewed administrative
 credential flow, preserving separate values for other environments:
 
@@ -787,37 +811,17 @@ credential flow, preserving separate values for other environments:
 | Existing direct PostgreSQL, private S3/R2 and Clerk bindings | Same owned library and archive, without new storage subscriptions. |
 | `TUBESCRIBE_MANUAL_QUEUE=1`, `TUBESCRIBE_DISPATCH=queue`, `TUBESCRIBE_MIGRATIONS=check` | Manual admission and existing schema checks. |
 | `TUBESCRIBE_MEDIA_IMAGE` or `TUBESCRIBE_MEDIA_SNAPSHOT` | Exactly one immutable media runtime: a reviewed `registry/image@sha256:...` from the `cloud-media` Docker target, or a clean Sandbox snapshot with the same locked application, Python and FFmpeg tools. |
-| `TUBESCRIBE_INFISICAL_IDENTITY_ID` | Dedicated machine identity with Vercel Production OIDC trust and access only to the TubeScribe OpenRouter bundle. |
-| `TUBESCRIBE_VAULT_AUTH=session`, `INFISICAL_AGENT_VAULT_SESSION_TOKEN` | Explicit alternative when a machine identity is unavailable: a separately provisioned session restricted to the TubeScribe bundle, saved as a Production write-only secret. No automatic OIDC-to-session fallback. |
-| `INFISICAL_AGENT_VAULT_PROXY_TOKEN` | Dedicated cloud proxy bootstrap capability, provisioned as a write-only secret. Preserve the Mac proxy configuration. |
-| `TUBESCRIBE_VAULT_CA_FINGERPRINT` | Reviewed public CA pin for that cloud proxy. |
+| `OPENROUTER_API_KEY` | Dedicated model key delivered privately from Production `/openrouter`. |
+| `APIFY_TOKEN` | Dedicated token restricted to the reviewed media actor, delivered privately from Production `/apify`. |
 | `CRON_SECRET` | Dedicated maintenance-trigger capability of at least 32 characters. |
-| `TUBESCRIBE_APIFY_VAULT_SESSION_TOKEN` | Separate TubeScribe media-only Agent Vault session; it cannot access the OpenRouter bundle. |
-| `TUBESCRIBE_PROCESSING_BACKEND=workflow` | Activation switch for the verified cutover. |
+| `TUBESCRIBE_PROCESSING_BACKEND=workflow` | Enables the hosted processing workflow. |
 
-The cloud identity uses `https://app.infisical.com` and the reviewed
-`local-tubescribe-openrouter` bundle. Its `openrouter-transcription` service holds
-the dedicated OpenRouter key and permits POST only to
-`/api/v1/audio/transcriptions` and `/api/v1/chat/completions`. Model Functions
-start the checksum-pinned native Agent Vault CLI locally, create a 15-minute
-session, give the service client only the placeholder and short-lived proxy
-capability, pin its CA, and revoke the session afterward. No extra OS sandbox is
-required for model Functions. Never retrieve the real OpenRouter key into the
-application or use a human login as a cloud fallback.
+Deployments created before the Runvault cutover may still hold Agent Vault
+sessions. Preserve their bindings and existing access until their Workflow
+runs finish. Keep the prior deployment ID and legacy configuration when
+retiring those grants.
 
-In explicitly configured session mode, the launcher reuses only the provisioned
-TubeScribe session. Native Agent Vault preserves supplied session tokens, so one
-completed or failed Function cannot revoke access for concurrent jobs. The
-launcher never signs in as a user or creates
-sessions. Provision this session through trusted administration with only the
-TubeScribe bundle. A session with no expiry supports unattended operation until
-explicit revocation; a leaked token remains usable through the proxy until revoked.
-Revoke and replace it in Infisical and Vercel when rotating access. This mode has
-no per-invocation workload identity proof and its audit logs share one session.
-OIDC mode remains available for a future dedicated machine identity.
-
-Enable Vercel System Environment Variables and, for OIDC mode, workload OIDC for
-the existing project. Processing rejects non-Production environments and missing deployment
+Enable Vercel System Environment Variables for the existing project. Processing rejects non-Production environments and missing deployment
 identity. Model requests have a 210-second deadline inside the 300-second Workflow
 Function; longer requests retain their ambiguous intent. The maintenance cron
 uses the Hobby-compatible `0 8 * * *` schedule. Workflow, Function, storage and
@@ -833,13 +837,12 @@ python -m tubescribe.workflow_admin
 The last command reports missing or invalid binding **names only**. It never
 fetches secrets, provisions resources, starts inference or changes billing.
 After deployment, a maintainer can check `/api/maintenance?check=proxy` using
-`CRON_SECRET` in the Authorization bearer header. This runs only the placeholder
-client through Agent Vault, without calling a model or admitting work. Status
-204 confirms transport; status 503 includes a fixed diagnostic code in
-`X-TubeScribe-Proxy-Check`, never raw CLI output or credentials. Native CLI homes
-and proxy state are temporary because the Function filesystem is read-only
-outside `/tmp`. The normal maintenance cron is a successful no-op while the
-optional backend is disabled. Never put the maintenance capability in a URL.
+`CRON_SECRET` in the Authorization bearer header. This checks local proxy
+setup without calling a model or admitting work. Status 204 confirms transport.
+Status 503 provides a fixed diagnostic code in `X-TubeScribe-Proxy-Check`.
+The broker's socket, public CA and temporary files are created under `/tmp`.
+The normal maintenance cron is a successful no-op while the optional backend
+is disabled. Keep the maintenance capability in the authorization header.
 Publish the reviewed Linux amd64 image through an already available registry and
 configure its digest before activation. If registry transport is unavailable,
 prepare a clean Sandbox with only the reviewed source, locked dependencies and
@@ -850,7 +853,7 @@ snapshot remain nonpersistent and stop after media preparation. If a required pr
 the existing plan, leave that part blocked; subscription and payment actions
 remain entirely with the account owner.
 
-Before cutover, verify fake-key Agent Vault transport, the selected credential scope, the actual media
+Before initial activation, verify the provider transport with synthetic credentials, the selected credential scope, the actual media
 image, cloud YouTube downloads, and a manually selected video's transcript and
 summary through the signed-in site. Drain the Mac consumer before enabling cloud
 processing; do not run both consumers on the manual lane. Follow exact-commit
@@ -862,9 +865,7 @@ Cloud media acquisition uses `streamers/youtube-video-downloader`, actor
 `UUhJDfKJT2SsXdclR`, pinned build `0.0.119`. The dedicated Apify token grants
 Run, List runs and Manage runs only for that actor, restricted actor execution
 default run storage access, and Create storage for its temporary queues/files.
-It has no account-wide Read/Write grant for existing storage. Agent Vault injects it into API requests; the
-Function client receives a placeholder, and the media Sandbox receives no API
-key. Never copy browser cookies or bypass a challenge as recovery.
+Runvault adds the token only to reviewed Apify requests. The Function client receives a placeholder. The media Sandbox receives only the stored media URL and object-specific storage capabilities.
 
 Each new acquisition requests one MP4 with a 360p quality preference to reduce
 download size while retaining frames for visual enrichment. Existing runs and

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${GITHUB_ACTIONS:-} != true || ${GITHUB_REPOSITORY:-} != tsilva/tubescribe ||
+      ${GITHUB_REF:-} != refs/heads/main || $(uname -s -m) != 'Linux x86_64' ]]; then
+  echo 'Runvault requires the reviewed TubeScribe GitHub Actions build.' >&2
+  exit 1
+fi
+
+app_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+bindings="$app_root/runvault-build.json"
+revision=$(jq -er '.runvault_revision | select(type == "string" and test("^[0-9a-f]{40}$"))' "$bindings")
+build_root=$(mktemp -d "${RUNNER_TEMP:?}/tubescribe-runvault.XXXXXXXX")
+trap 'rm -rf -- "$build_root"' EXIT
+
+git -C "$build_root" init -q
+git -C "$build_root" fetch --no-tags --depth=1 https://github.com/tsilva/runvault.git "$revision"
+git -C "$build_root" checkout -q --detach FETCH_HEAD
+test "$(git -C "$build_root" rev-parse HEAD)" = "$revision"
+
+toolchain=1.99.1
+target=x86_64-unknown-linux-musl
+rustup toolchain install "$toolchain" --profile minimal --target "$target"
+sudo apt-get update -qq
+sudo apt-get install -y --no-install-recommends musl-tools
+(
+  cd -- "$build_root"
+  CC_x86_64_unknown_linux_musl=musl-gcc \
+    CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc \
+    CARGO_PROFILE_RELEASE_STRIP=symbols \
+    cargo "+$toolchain" build --release --locked --target "$target" --bin runvault
+)
+python3 "$app_root/scripts/package-runvault.py" --app-root "$app_root" prepare \
+  --binary "$build_root/target/$target/release/runvault" --bindings "$bindings" --revision "$revision"
+
+# Exercise the exact executable built for the deployment. This opens no provider connection.
+"$app_root/src/tubescribe/_runvault/runvault" agent-vault --help >/dev/null

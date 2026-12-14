@@ -56,12 +56,13 @@ def proxy_request(payload):
     ):
         raise ValueError("The reviewed loopback proxy and process-local CA are required")
     request = json.loads(payload)
+    probe = request == {"operation": "probe"}
     chat = request.get("operation") == "chat"
     if chat:
         request = request["request"]
         if request.get("model") != TEXT_MODEL or request.get("stream") is not False:
             raise ValueError("Invalid TubeScribe text/vision request")
-    else:
+    elif not probe:
         audio = base64.b64decode(request["input_audio"]["data"], validate=True)
         audio_format = request["input_audio"]["format"]
         if audio_format not in {"wav", "flac"}:
@@ -70,8 +71,28 @@ def proxy_request(payload):
         proxy=proxy,
         verify=ssl.create_default_context(cafile=ca),
         trust_env=False,
-        timeout=httpx.Timeout(float(os.environ.get("TUBESCRIBE_OPENROUTER_TIMEOUT", 600 if chat else 120)), connect=10),
+        timeout=httpx.Timeout(
+            20 if probe else float(os.environ.get("TUBESCRIBE_OPENROUTER_TIMEOUT", 600 if chat else 120)),
+            connect=10,
+        ),
     ) as client:
+        if probe:
+            with client.stream(
+                "GET",
+                "https://openrouter.ai/api/v1/key",
+                headers={"Authorization": "Bearer " + PLACEHOLDER},
+            ) as response:
+                if response.status_code != 200:
+                    return {"status": response.status_code}
+                raw = bytearray()
+                for chunk in response.iter_bytes():
+                    if len(raw) + len(chunk) > 65_536:
+                        raise ValueError("Unexpected key metadata size")
+                    raw.extend(chunk)
+            identity = json.loads(raw)["data"]
+            if identity.get("is_management_key") is not False or identity.get("is_provisioning_key") is not False:
+                raise ValueError("Unexpected OpenRouter key scope")
+            return {"status": 200, "provider_ready": True}
         if chat:
             response = client.post(
                 "https://openrouter.ai/api/v1/chat/completions",
@@ -427,7 +448,9 @@ def main():
         # Only fixed TubeScribe speech and text/vision requests may pass.
         request = json.loads(payload)
         chat = request.get("operation") == "chat" and isinstance(request.get("request"), dict)
-        if not chat and (request.get("model") not in {MODEL, LEGACY_MODEL} or "input_audio" not in request):
+        if request != {"operation": "probe"} and not chat and (
+            request.get("model") not in {MODEL, LEGACY_MODEL} or "input_audio" not in request
+        ):
             raise ValueError("Invalid speech request")
         print(json.dumps(proxy_request(payload)))
     except Exception:

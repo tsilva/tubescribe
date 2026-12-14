@@ -37,29 +37,33 @@ jobs:
 
   sync:
     needs: checks
-    name: Sync allowlisted Production configuration
+    name: Sync the two Runvault Production keys
     permissions:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/production-ga4-runtime-sync.yml@main
+    uses: tsilva/.github/.github/workflows/production-delivery.yml@92389e24ab43d2603bdb379d823cdabf019117e0
+    with:
+      sync_only: true
+      tubescribe_provider_keys_only: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
   deploy:
-    name: Build, stage and promote the synced CI commit
+    name: Build and stage the synced CI commit
     needs: sync
     permissions:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@d1b7e580319cf6024116468bb5f06d55157cf773
+    uses: tsilva/.github/.github/workflows/production-sentry-fleet-prebuilt.yml@92389e24ab43d2603bdb379d823cdabf019117e0
     with:
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe
       production_domains: '["tubescribe.tsilva.eu"]'
       public_environment: '["PUBLIC_SENTRY_DSN","PUBLIC_GA_MEASUREMENT_ID"]'
       browser_sources: '["src/tubescribe/dashboard_assets/app.js"]'
-      promote: true
+      tubescribe_runvault: true
+      promote: false
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
