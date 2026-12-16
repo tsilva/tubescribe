@@ -1,5 +1,114 @@
 {
   "version": 1,
+  "productionVariableExceptions": {
+    "prj_2O9aw5ukOM9mfDR1wSRM90sewBih": {
+      "CLERK_SECRET_KEY": {
+        "type": "secret",
+        "source": "Clerk integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "DATABASE_URL": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "DATABASE_URL_UNPOOLED": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "NEON_AI_GATEWAY_BASE_URL": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "NEON_AI_GATEWAY_TOKEN": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "NEON_DATA_API_URL": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "NEON_PROJECT_ID": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": {
+        "type": "config",
+        "source": "Clerk integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "PGDATABASE": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "PGHOST": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "PGHOST_UNPOOLED": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "PGPASSWORD": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "PGUSER": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_DATABASE": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_HOST": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_PASSWORD": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_PRISMA_URL": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_URL": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_URL_NON_POOLING": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_URL_NO_SSL": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      },
+      "POSTGRES_USER": {
+        "type": "secret",
+        "source": "Neon integration on Vercel",
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+      }
+    }
+  },
   "websites": {
     "tubescribe.tsilva.eu": {
       "url": "https://tubescribe.tsilva.eu/",
