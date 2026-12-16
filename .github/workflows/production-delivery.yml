@@ -42,7 +42,9 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/production-ga4-runtime-sync.yml@92389e24ab43d2603bdb379d823cdabf019117e0
+    uses: tsilva/.github/.github/workflows/production-delivery.yml@f25980996a86d8f231dfc6a8f0a589ef7a6f57cf
+    with:
+      sync_only: true
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 

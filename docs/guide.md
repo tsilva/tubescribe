@@ -911,18 +911,17 @@ Existing `nemotron-openrouter-v1` transcripts, URLs, pending checkpoints and que
 
 Production delivery on `main` waits for the complete exact-commit `CI` run,
 including the committed-source secret scan, local Python matrix and isolated
-PostgreSQL/S3 rehearsal. It then syncs only `TUBESCRIBE_PUBLIC_ORIGIN` from the
-isolated `tubescribe-production` Infisical Production vault and deploys the exact
-commit to the pinned Vercel project. The project-scoped token is stored only in
-GitHub’s main-only `Production` environment. Direct Vercel Git builds are disabled
-only after the gated replacement is verified. See [Production delivery](production-delivery.md).
+PostgreSQL/S3 rehearsal. The pinned workflows sync the reviewed runtime
+allowlist from the isolated `tubescribe-production` Infisical vault and deploy
+the exact commit to the pinned Vercel project. Keep the project-scoped
+deployment token in GitHub’s main-only `Production` environment and direct
+Vercel Git builds disabled. See [Production delivery](production-delivery.md).
 
-This workflow leaves the existing Clerk, Neon and R2 configuration in Vercel.
-Their current shared Production/Preview database and object-storage bindings
-remain a separate credential-isolation migration; this workflow does not rotate
-credentials, change the archive, run migrations, or claim that isolation is fixed.
-Keep Vercel’s Require Separate Values policy enabled; only the explicitly public
-origin setting is synchronized as Config.
+The Production root supplies the direct database override, maintenance
+secret, R2 credential pair and public settings. Keep Require Separate Values
+enabled and classify only explicitly public settings as Config. Preserve
+native Clerk and Neon bindings. Never reuse Production credentials in Preview
+or Development. The sync does not run database migrations or change the archive.
 
 `api/index.py` exposes the existing dashboard routes as a Vercel Python Function.
 The hosted role serves the library, transcripts, summaries, subtitles and published figures and can admit owner selections. It never starts a worker, download,
