@@ -38,9 +38,9 @@
         "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
       },
       "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": {
-        "type": "config",
+        "type": "secret",
         "source": "Clerk integration on Vercel",
-        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/faa082019667feed95e64b97c095b7c2789de57b/docs/production-delivery.md"
+        "ownerApproval": "https://github.com/tsilva/tubescribe/blob/7e3e8267bb95fb19f1c9a21315b3a6e9a1ee6c44/docs/production-delivery.md"
       },
       "PGDATABASE": {
         "type": "secret",
