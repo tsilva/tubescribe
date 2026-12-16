@@ -1,8 +1,8 @@
 # Production delivery
 
-Successful main-push `CI` starts the [Production delivery workflow](../.github/workflows/production-delivery.yml). CI includes the committed-secret scan. The `production-runtime-sync.yml@main` entry point in public `tsilva/.github` calls the trusted workflow at a reviewed full commit SHA. That job checks out only the shared implementation, rechecks successful CI for the exact current main commit, and syncs its fixed Production allowlist.
+Successful main-push `CI` starts the [Production delivery workflow](../.github/workflows/production-delivery.yml). CI includes the committed-secret scan. The pinned `production-ga4-runtime-sync.yml` entry point calls the shared runtime sync. A second pinned job syncs the two Runvault provider keys. That job checks out only the shared implementation, rechecks successful CI for the exact current main commit, and syncs its fixed Production allowlist.
 
-After sync succeeds, `production-vercel-prebuilt.yml@main` builds the exact commit on a GitHub Actions runner. It stages the build output as a Vercel Production deployment without assigning domains. Before promotion, it verifies the staged deployment is READY and prebuilt and that Vercel records the expected commit and Actions run. It rechecks the tip of `main` before promoting and then verifies that `tubescribe.tsilva.eu` points to the same deployment. Vercel's automatic Git deployments remain disabled.
+After both sync jobs succeed, the pinned `production-sentry-fleet-prebuilt.yml` builds the exact commit on a GitHub Actions runner. It stages the build output as a Vercel Production deployment without assigning domains. Before promotion, it verifies the staged deployment is READY and prebuilt and that Vercel records the expected commit and Actions run. It rechecks the tip of `main` before promoting and then verifies that `tubescribe.tsilva.eu` points to the same deployment. Vercel's automatic Git deployments remain disabled.
 
 Automatic delivery accepts only successful main-push CI from this repository,
 for the same SHA as the delivery run and the current head of `main`. The CI
@@ -70,9 +70,11 @@ loader; these hints do not execute code. The browser bootstrap retains its hints
 for older cached documents, and matching requests are coalesced by the browser.
 
 The optional [Workflow backend](guide.md#owner-selected-cloud-processing) preserves
-this delivery contract. Its dedicated cloud Agent Vault bindings, maintenance
-capability and immutable media image or clean snapshot are separately provisioned Production
-configuration; the shared allowlist does not currently synchronize them. Keep
+this delivery contract. The pinned provider job delivers `OPENROUTER_API_KEY` and `APIFY_TOKEN`
+from their separate Production folders. Before switching the runtime sync to
+a revision that also delivers `CRON_SECRET` and `TUBESCRIBE_DATABASE_URL`, verify
+both values at the Production vault root, the direct database destination and
+the exact OIDC trust pin. Keep the media image or snapshot separately provisioned. Keep
 `TUBESCRIBE_PROCESSING_BACKEND` unset until those bindings and the cloud smoke test
 pass. Deployment code never activates subscriptions or changes billing. A cloud
 cutover additionally requires verified automatic discovery, manual-only admission,
@@ -89,3 +91,44 @@ The shared delivery workflow syncs `PUBLIC_GA_MEASUREMENT_ID` from the
 Production vault root as Vercel Config. The root dashboard exposes a Google
 Analytics opt-in on `tubescribe.tsilva.eu` when the value is configured. GA4
 loads after opt-in and reports a page view for the site root.
+
+## Provider-managed Production bindings
+
+The owner approved the following exceptions for this project's Production
+environment on 2026-12-16. The integration owns provisioning and rotation.
+Keep these bindings outside the Infisical sync. Review any new key or change
+of scope separately. The approval covers only the names listed here.
+
+### Neon
+
+Vercel's Neon integration supplies these Production-only bindings. Treat the
+entire set as private, including connection metadata bundled with credentials.
+The application uses `TUBESCRIBE_DATABASE_URL` first and falls back to
+`DATABASE_URL_UNPOOLED` or `POSTGRES_URL_NON_POOLING`. The app-owned override,
+`CRON_SECRET` and Neon Realtime credentials remain outside this exception.
+
+- `DATABASE_URL`
+- `DATABASE_URL_UNPOOLED`
+- `NEON_AI_GATEWAY_BASE_URL`
+- `NEON_AI_GATEWAY_TOKEN`
+- `NEON_DATA_API_URL`
+- `NEON_PROJECT_ID`
+- `PGDATABASE`
+- `PGHOST`
+- `PGHOST_UNPOOLED`
+- `PGPASSWORD`
+- `PGUSER`
+- `POSTGRES_DATABASE`
+- `POSTGRES_HOST`
+- `POSTGRES_PASSWORD`
+- `POSTGRES_PRISMA_URL`
+- `POSTGRES_URL`
+- `POSTGRES_URL_NON_POOLING`
+- `POSTGRES_URL_NO_SSL`
+- `POSTGRES_USER`
+
+### Clerk
+
+The native Clerk integration supplies the server-only `CLERK_SECRET_KEY`
+and public `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` for Production. Preserve the
+separate Preview instance. Never expose the server key to the browser.
