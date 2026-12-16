@@ -134,3 +134,10 @@ The application uses `TUBESCRIBE_DATABASE_URL` first and falls back to
 The native Clerk integration supplies the server-only `CLERK_SECRET_KEY`
 and public `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` for Production. Preserve the
 separate Preview instance. Never expose the server key to the browser.
+
+On 2026-12-16 the owner approved an exception for the native Clerk
+Production binding `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. It is a public
+browser identifier. Vercel stores it as a write-only Secret and does not
+permit conversion to Config in place. The audit records its storage type.
+Keep the integration connected and the separate Preview binding intact.
+This approval does not cover other keys or environments.
