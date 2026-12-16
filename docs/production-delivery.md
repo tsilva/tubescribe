@@ -1,6 +1,6 @@
 # Production delivery
 
-Successful main-push `CI` starts the [Production delivery workflow](../.github/workflows/production-delivery.yml). CI includes the committed-secret scan. The pinned `production-ga4-runtime-sync.yml` entry point calls the shared runtime sync. A second pinned job syncs the two Runvault provider keys. That job checks out only the shared implementation, rechecks successful CI for the exact current main commit, and syncs its fixed Production allowlist.
+Successful main-push `CI` starts the [Production delivery workflow](../.github/workflows/production-delivery.yml). CI includes the committed-secret scan. The pinned `production-delivery.yml` job runs with `sync_only: true` to synchronize the runtime allowlist. A separate pinned job delivers the two Runvault provider keys. Both jobs use only trusted shared code and recheck CI for the exact current main commit.
 
 After both sync jobs succeed, the pinned `production-sentry-fleet-prebuilt.yml` builds the exact commit on a GitHub Actions runner. It stages the build output as a Vercel Production deployment without assigning domains. Before promotion, it verifies the staged deployment is READY and prebuilt and that Vercel records the expected commit and Actions run. It rechecks the tip of `main` before promoting and then verifies that `tubescribe.tsilva.eu` points to the same deployment. Vercel's automatic Git deployments remain disabled.
 
@@ -71,10 +71,12 @@ for older cached documents, and matching requests are coalesced by the browser.
 
 The optional [Workflow backend](guide.md#owner-selected-cloud-processing) preserves
 this delivery contract. The pinned provider job delivers `OPENROUTER_API_KEY` and `APIFY_TOKEN`
-from their separate Production folders. Before switching the runtime sync to
-a revision that also delivers `CRON_SECRET` and `TUBESCRIBE_DATABASE_URL`, verify
-both values at the Production vault root, the direct database destination and
-the exact OIDC trust pin. Keep the media image or snapshot separately provisioned. Keep
+from their separate Production folders. The trusted runtime job reads
+`TUBESCRIBE_DATABASE_URL` and `CRON_SECRET` from `tubescribe-production` at
+`prod` path `/` and delivers both as Production-only Vercel Secrets. Rotate
+them in Infisical. Verify the direct database destination before changing
+the URL and coordinate any external maintenance callers with cron rotations.
+Provision the media image or snapshot separately. Keep
 `TUBESCRIBE_PROCESSING_BACKEND` unset until those bindings and the cloud smoke test
 pass. Deployment code never activates subscriptions or changes billing. A cloud
 cutover additionally requires verified automatic discovery, manual-only admission,
