@@ -3,6 +3,7 @@ models/
 tests/
 scripts/
 .agents/
+.claude/
 .github/
 .venv/
 .git/
