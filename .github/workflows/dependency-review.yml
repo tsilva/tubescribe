@@ -14,15 +14,22 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: >-
+    dependency-review-${{ github.event_name }}-${{ github.event_name == 'pull_request' &&
+    github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
+
 jobs:
   review-dependencies:
-    uses: tsilva/.github/.github/workflows/locked-dependency-review.yml@d707289f70a531b080a3926afd7ffe6242a2eb38
+    uses: tsilva/.github/.github/workflows/locked-dependency-review.yml@3b2ee9c0021fe0c947d4c78bfaf6ab15bfd7ddaf
 
   dependency-review:
     name: Dependency review
     needs: review-dependencies
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: Require successful dependency review
