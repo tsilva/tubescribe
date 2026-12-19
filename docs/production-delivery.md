@@ -149,7 +149,19 @@ The repository is public, but the deployed app requires Vercel sign-in.
 Set both `Cloudflare-CDN-Cache-Control` and `CDN-Cache-Control` to
 `no-store` on every path in `vercel.json`, including static files.
 
-After deployment or rollback, request `/` and a bundled asset twice without
+After deployment or rollback, request `/` and a same-origin path twice without
 cookies or redirect following. Both must redirect to Vercel SSO with
 `Cache-Control: no-store`. Reject a cache hit, a challenge or public content.
 This preserves the separate Vercel-only policy for the sign-in shell and branding.
+
+## Public assets behind a protected application
+
+Keep Vercel Authentication enabled on all deployments. The shared release
+workflow publishes the following files to `assets-tubescribe.tsilva.eu`
+using immutable release URLs. Reader scripts and styles are public.
+Keep user archives and the sign-in bootstrap on the application side.
+
+Require matching asset hashes, CORS and cache headers before promotion.
+After deployment or rollback, verify signed-in rendering and CDN cache hits.
+Signed-out visits to the app must still redirect to Vercel SSO with
+`no-store` and no shared cache hit. Retain prior assets for rollback.

@@ -1,6 +1,7 @@
 "use strict";
 
 window.tubeScribeClerkReady ??= (async () => {
+  const assets = document.querySelector?.('meta[name="public-assets"]')?.content || "/";
   const bootstrap = document.querySelector('meta[name="tubescribe-config"]');
   let settings;
   if (bootstrap) {
@@ -69,7 +70,7 @@ window.tubeScribeClerkReady ??= (async () => {
     if (readerRequested || document.querySelector('script[src="/app.js"]')) return;
     readerRequested = true;
     const script = document.createElement("script");
-    script.src = "/app.js";
+    script.src = assets + "app.js";
     script.onerror = () => {
       document.getElementById("auth-message").textContent = "Your library could not load. Refresh to retry.";
     };
@@ -87,7 +88,7 @@ window.tubeScribeClerkReady ??= (async () => {
 
     const stylesheet = document.createElement("link");
     stylesheet.rel = "stylesheet";
-    stylesheet.href = "/style.css";
+    stylesheet.href = assets + "style.css";
     stylesheet.onload = () => {
       signInStyles.remove();
       document.head.append(script);
