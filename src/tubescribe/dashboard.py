@@ -565,9 +565,9 @@ def make_handler(root: Path, instance: str | None = None, *, public_origins=()):
                 f"{google_tag_source} https://*.google-analytics.com" if google_tag_source else ""
             )
             clerk_csp = (
-                f"default-src 'self'; script-src 'self' {access.issuer} https://challenges.cloudflare.com https://*.protect.clerk.com{bootstrap_source}{google_tag_source}; "
+                f"default-src 'self'; script-src 'self' https://assets-tubescribe.tsilva.eu {access.issuer} https://challenges.cloudflare.com https://*.protect.clerk.com{bootstrap_source}{google_tag_source}; "
                 f"connect-src 'self' {access.issuer} {live_origin} https://*.protect.clerk.com:* https://clerk-telemetry.com https://*.clerk-telemetry.com "
-                f"https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io{analytics_sources}; style-src 'self' 'unsafe-inline'; "
+                f"https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io{analytics_sources}; style-src 'self' https://assets-tubescribe.tsilva.eu 'unsafe-inline'; "
                 f"img-src 'self' data: https://i.ytimg.com https://img.clerk.com {access.issuer}{analytics_sources}; "
                 "frame-src https://challenges.cloudflare.com https://*.protect.clerk.com; worker-src 'self' blob:; "
                 "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -576,10 +576,10 @@ def make_handler(root: Path, instance: str | None = None, *, public_origins=()):
             )
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+                "default-src 'self'; script-src 'none'; style-src 'self' https://assets-tubescribe.tsilva.eu 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
                 if generated_html
                 else clerk_csp
-                or "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.ytimg.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+                or "default-src 'self'; script-src 'self' https://assets-tubescribe.tsilva.eu; style-src 'self' https://assets-tubescribe.tsilva.eu; img-src 'self' data: https://i.ytimg.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
             )
             if getattr(self, "resource", None):
                 self.send_header("Link", f'<{self.origin() + self.resource.url}>; rel="canonical"')

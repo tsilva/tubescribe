@@ -42,7 +42,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/vercel-fleet.yml@05a452b5f5ca0ad5fff9d41779aa242144094385
+    uses: tsilva/.github/.github/workflows/vercel-fleet.yml@3d8f5251ebf28b17ece9c95f79af050ef7961c58
     with:
       operation: sync
 
@@ -53,7 +53,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/broker-sentry.yml@05a452b5f5ca0ad5fff9d41779aa242144094385
+    uses: tsilva/.github/.github/workflows/broker-sentry.yml@3d8f5251ebf28b17ece9c95f79af050ef7961c58
     with:
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe

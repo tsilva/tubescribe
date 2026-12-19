@@ -1034,7 +1034,8 @@ function loadRealtime() {
         realtimeLoader = null;
         resolve(null);
       };
-      script.src = "/realtime.js";
+      const assets = document.querySelector?.('meta[name="public-assets"]')?.content || "/";
+      script.src = assets + "realtime.js";
       script.onload = () => {
         if (window.TubeScribeRealtime?.connect) resolve(window.TubeScribeRealtime);
         else unavailable();
