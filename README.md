@@ -6,6 +6,14 @@
   <!-- repo-tagline:end -->
 </p>
 
+<p align="center">
+  <a href="https://github.com/tsilva/tubescribe/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/tsilva/tubescribe/ci.yml?branch=main&amp;label=CI" alt="CI workflow status on main" /></a>
+  <a href="https://github.com/tsilva/tubescribe/actions/workflows/production-delivery.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/tsilva/tubescribe/production-delivery.yml?branch=main&amp;label=Deploy" alt="Production delivery workflow status on main" /></a>
+  <a href="https://github.com/tsilva/tubescribe/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%E2%80%933.13-blue" alt="Python 3.11–3.13" /></a>
+  <a href="https://github.com/tsilva/tubescribe/blob/main/README.md"><img src="https://img.shields.io/badge/Node.js-22%2B-blue" alt="Node.js 22+" /></a>
+  <a href="https://github.com/tsilva/tubescribe/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT license" /></a>
+</p>
+
 <p align="center"><a href="https://tubescribe.tsilva.eu/">Open the library</a></p>
 
 TubeScribe turns followed YouTube channels into a reading library. Browse
