@@ -17,7 +17,8 @@ for (const {signedIn, existingReader} of [
   {signedIn: true, existingReader: true},
 ]) {
   test(`Clerk starts for a signed-${signedIn ? "in" : "out"} visitor${existingReader ? " with an older document" : ""}`, async () => {
-    const scripts = existingReader ? [{src: "/app.js"}] : [];
+    const assets = existingReader ? "/" : "https://assets-tubescribe.tsilva.eu/site-assets/bundle/" + "a".repeat(64) + "/";
+    const scripts = existingReader ? [{src: assets + "app.js"}] : [];
     const hints = [];
     const stylesheets = [];
     let signInStylesRemoved = false;
@@ -55,9 +56,11 @@ for (const {signedIn, existingReader} of [
       },
       document: {
         readyState: "loading",
-        querySelector: selector => selector.startsWith("meta")
+        querySelector: selector => selector === 'meta[name="public-assets"]'
+          ? (existingReader ? null : {content: assets})
+          : selector === 'meta[name="tubescribe-config"]'
           ? {content: JSON.stringify(settings)}
-          : scripts.find(script => script.src === "/app.js"),
+          : scripts.find(script => script.src === assets + "app.js"),
         getElementById: id => ({
           "sign-in": container, "auth-message": message,
           "tubescribe-sign-in-styles": existingReader ? null : signInStyles,
@@ -82,18 +85,18 @@ for (const {signedIn, existingReader} of [
     context.document.readyState = "interactive";
     listeners.readystatechange();
     const setSignInVisible = await ready;
-    const clerkScripts = scripts.filter(script => script.src !== "/app.js");
+    const clerkScripts = scripts.filter(script => script.src !== assets + "app.js");
     assert.deepEqual(clerkScripts.map(script => script.src), settings.browser_scripts.map(path => settings.frontend_api + path));
     assert.ok(clerkScripts.every(script => script.crossOrigin === "anonymous" && script.dataset.clerkPublishableKey === settings.publishable_key));
     assert.equal(hints[0].href, settings.frontend_api + settings.browser_ui_chunks[0]);
     assert.equal(hints[0].as, "script");
     assert.equal(hints[0].fetchPriority, "low");
     assert.equal(hints[0].crossOrigin, undefined);
-    assert.equal(scripts.some(script => script.src === "/app.js"), existingReader);
+    assert.equal(scripts.some(script => script.src === assets + "app.js"), existingReader);
     assert.equal(stylesheets.length, signedIn && !existingReader ? 1 : 0);
     if (!signedIn) {
       identityListener({user: {id: "user_fixture"}, session: null});
-      assert.equal(scripts.some(script => script.src === "/app.js"), false);
+      assert.equal(scripts.some(script => script.src === assets + "app.js"), false);
       identityListener({user: {id: "user_fixture"}, session: {}});
       identityListener({user: {id: "user_fixture"}, session: {}});
       await Promise.resolve();
@@ -101,15 +104,15 @@ for (const {signedIn, existingReader} of [
     }
     if (!existingReader) {
       assert.equal(stylesheets.length, 1);
-      assert.equal(stylesheets[0].href, "/style.css");
+      assert.equal(stylesheets[0].href, assets + "style.css");
       assert.equal(stylesheets[0].rel, "stylesheet");
-      assert.equal(hints[1].href, "/app.js");
+      assert.equal(hints[1].href, assets + "app.js");
       assert.equal(signInStylesRemoved, false);
-      assert.ok(!scripts.some(script => script.src === "/app.js"));
+      assert.ok(!scripts.some(script => script.src === assets + "app.js"));
       stylesheets[0].onload();
       assert.equal(signInStylesRemoved, true);
     }
-    assert.equal(scripts.filter(script => script.src === "/app.js").length, 1);
+    assert.equal(scripts.filter(script => script.src === assets + "app.js").length, 1);
     assert.equal(loaded.ui.ClerkUI, ui);
     assert.equal(loaded.localization.signIn.start.title, "Sign in to TubeScribe");
     const mount = {node: container, routing: "hash", forceRedirectUrl: "/?return_to=%2Fread%2Fexample"};
