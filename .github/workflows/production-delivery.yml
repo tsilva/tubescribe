@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: tsilva/.github/.github/workflows/production-ci-check.yml@0838d117e99dd59e0b4c6cf1764ddbb949bb0415
+    uses: tsilva/.github/.github/workflows/production-ci-check.yml@e7832a2bc5ea79017e7bd51fa776a5fdfdc9ac7b
     with:
       verify-caller-boundaries: false
 
@@ -42,7 +42,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/vercel-fleet.yml@49a12c42579682db8ed2978388d6a6cb8c3405f5
+    uses: tsilva/.github/.github/workflows/vercel-fleet.yml@e7832a2bc5ea79017e7bd51fa776a5fdfdc9ac7b
     with:
       operation: sync
 
@@ -53,7 +53,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: tsilva/.github/.github/workflows/broker-sentry.yml@49a12c42579682db8ed2978388d6a6cb8c3405f5
+    uses: tsilva/.github/.github/workflows/broker-sentry.yml@e7832a2bc5ea79017e7bd51fa776a5fdfdc9ac7b
     with:
       project_id: prj_2O9aw5ukOM9mfDR1wSRM90sewBih
       project_name: tubescribe
