@@ -6,7 +6,7 @@ The optional Pyannote comparison is retired as of 2026-10-10. Its incompatible, 
 
 ## Nemotron 3: tested without authentication
 
-[NVIDIA Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) runs through the released Transformers 5.18.0 package in the root project’s `diarization` extra. The runner pins revision `f667ed73aee57d40cc39428eb768b4fd87a0a29e` and explicitly downloads without a token. No Git dependency or package-age exception is needed.
+[NVIDIA Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) runs through the released Transformers 5.25.0 package in the root project’s `diarization` extra. The runner pins revision `f667ed73aee57d40cc39428eb768b4fd87a0a29e` and explicitly downloads without a token. No Git dependency or package-age exception is needed.
 
 ```bash
 cd /path/to/tubescribe
