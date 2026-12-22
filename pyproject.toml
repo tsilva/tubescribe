@@ -17,7 +17,7 @@ dependencies = [
 [project.optional-dependencies]
 diarization = [
     "torch==2.13.0; sys_platform == 'linux'",
-    "transformers==5.18.0",
+    "transformers==5.25.0",
     "librosa>=0.11",
 ]
 asr = [
