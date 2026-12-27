@@ -73,6 +73,16 @@ class RunvaultPrebuilt(unittest.TestCase):
             shutil.copytree(self.package, function / package_runvault.VENDORED_PACKAGE_PATH)
             (function / ".vc-config.json").write_text('{"runtime":"python3.13","architecture":"x86_64"}')
         package_runvault.verify(self.root, output)
+        for path, extra in (
+            ("python.func", "_vendor/yt_dlp"),
+            ("_py_workflows/cloud__workflows__wf.func", "image-assets"),
+        ):
+            with self.subTest(path=path, extra=extra):
+                unexpected = functions / path / extra
+                unexpected.mkdir()
+                with self.assertRaisesRegex(ValueError, "Unexpected local content"):
+                    package_runvault.verify(self.root, output)
+                unexpected.rmdir()
         relocated = functions / "_py_workflows/cloud__workflows__wf.func" / package_runvault.VENDORED_PACKAGE_PATH
         with patch.object(runvault_cloud, "PACKAGED_RUNVAULT", relocated):
             executable, services = runvault_cloud.settings({"VERCEL": "1"})
