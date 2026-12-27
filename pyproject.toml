@@ -6,7 +6,6 @@ requires-python = ">=3.11,<3.14"
 dependencies = [
     "httpx>=0.28",
     "certifi>=2026.10.23",
-    "yt-dlp[default]>=2026.2.4",
     "boto3>=1.35",
     "psycopg[binary]>=3.2",
     "clerk-backend-api>=7.0.0",
@@ -49,7 +48,12 @@ exclude-newer = "24 hours"
 constraint-dependencies = ["mistralai!=2.4.6", "guardrails-ai!=0.10.1"]
 
 [dependency-groups]
+# Hosted discovery uses Atom feeds. Only local workers and containers run yt-dlp.
+downloads = [
+    "yt-dlp[default]>=2026.2.4",
+]
 dev = [
+    { include-group = "downloads" },
     "ruff>=0.16.10",
 ]
 rehearsal = [

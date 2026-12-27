@@ -107,6 +107,10 @@ def verify(app_root, output, *, restore_execute=False):
             if (bundled.resolve() != bundled or not bundled.is_file()
                     or bundled.read_bytes() != expected.read_bytes()):
                 raise ValueError("Vercel build dropped or changed the Runvault package")
+        for local_file in ("_vendor/yt_dlp", "image-assets", "logo.png", "docs", "experiments",
+                           "deploy", "design-qa.md"):
+            if (function / local_file).exists():
+                raise ValueError(f"Unexpected local content in {path}: {local_file}")
         executables.append(function / VENDORED_PACKAGE_PATH / "runvault")
     for executable in executables:
         info = executable.stat()

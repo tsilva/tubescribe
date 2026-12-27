@@ -21,10 +21,18 @@ scripts/tubescribe --help
 
 The wrapper runs `uv --config-file uv.toml run --locked tubescribe`, ensuring machine-specific uv configuration cannot change resolution. Both `pyproject.toml` and the explicit `uv.toml` preserve a **24-hour package age cutoff** and the existing bad-package exclusions. `uv.lock` records exact dependency versions and hashes. Refresh deliberately with `uv --config-file uv.toml lock --upgrade`; do not bypass the cutoff to fix download errors.
 
-For a global command that follows source edits, install the editable tool:
+The default development environment includes the `downloads` group. For a
+local worker without development tools, run
+`uv --config-file uv.toml sync --locked --no-dev --group downloads`.
+The container builds also include this group. Vercel's web and queue functions
+use hosted discovery and media services, so they omit yt-dlp, source artwork
+and documentation. The reader's packaged assets stay in the functions.
+
+For a global command that follows source edits, include the downloader when
+installing the editable tool.
 
 ```bash
-uv --config-file uv.toml tool install --editable .
+uv --config-file uv.toml tool install --editable . --with 'yt-dlp[default]>=2026.2.4'
 tubescribe ensure-recent
 ```
 
