@@ -132,13 +132,13 @@ def with_store(operation, identifier=None, run_id=None):
                 from .cloud_pipeline import advance
 
                 return advance(store, identifier)
-            if operation == "channels":
-                return due_feed_channels(store)
-            if operation == "discovery_owner":
+            if operation == "discovery_batch":
                 key = "cloud/control/discovery.json"
                 if not store.exists(key):
-                    return "pending"
-                return "current" if json.loads(store.read_key(key))["run_id"] == identifier else "superseded"
+                    return "pending", []
+                if json.loads(store.read_key(key))["run_id"] != identifier:
+                    return "superseded", []
+                return "current", due_feed_channels(store)
             if operation == "rollups_schedule":
                 from .rollups import schedule_cloud
 

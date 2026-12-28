@@ -249,6 +249,77 @@ class CloudPipeline(unittest.TestCase):
             media_job(self.store, "cloud/test", {})
             self.assertEqual(stop.await_count, 1)
 
+    def test_discovery_only_queries_channels_after_ownership_on_one_store(self):
+        from tubescribe import workflow_runtime as runtime
+
+        store = Mock()
+        with (
+            patch.object(runtime, "validate_runtime"),
+            patch.object(runtime, "Store", return_value=store) as create,
+            patch.object(runtime, "due_feed_channels", return_value=[CHANNEL]) as due,
+        ):
+            store.exists.return_value = False
+            self.assertEqual(runtime.with_store("discovery_batch", "new"), ("pending", []))
+            store.exists.return_value = True
+            store.read_key.return_value = b'{"run_id":"old"}'
+            self.assertEqual(runtime.with_store("discovery_batch", "new"), ("superseded", []))
+            due.assert_not_called()
+            self.assertEqual(runtime.with_store("discovery_batch", "old"), ("current", [CHANNEL]))
+            self.assertEqual(create.call_count, 3)
+            due.assert_called_once_with(store)
+            self.assertEqual(store.db.close.call_count, 3)
+
+    def test_only_empty_owner_visits_skip_queue_dispatch(self):
+        from tubescribe import workflow_dispatch as dispatch
+        from tubescribe.workflows import discovery_clock, dispatch_queue
+
+        @contextmanager
+        def archive():
+            yield self.store
+
+        with (
+            patch.object(dispatch, "archive", archive),
+            patch.object(dispatch, "enabled", return_value=True),
+            patch.object(dispatch, "running", AsyncMock(return_value=False)),
+            patch.object(dispatch.workflow, "start", AsyncMock(return_value=Mock(run_id="new"))) as start,
+        ):
+            self.assertTrue(dispatch.call("bootstrap")["notified"])
+            self.assertEqual([a.args[0] for a in start.await_args_list], [discovery_clock])
+            start.reset_mock()
+            self.assertTrue(dispatch.call("wake")["notified"])
+            self.assertEqual([a.args[0] for a in start.await_args_list], [dispatch_queue, discovery_clock])
+            start.reset_mock()
+            self.assertTrue(dispatch.call("dispatch")["notified"])
+            start.assert_awaited_once_with(dispatch_queue)
+            start.reset_mock()
+            self.select()
+            self.assertTrue(dispatch.call("bootstrap")["notified"])
+            self.assertEqual([a.args[0] for a in start.await_args_list], [dispatch_queue, discovery_clock])
+
+    def test_owner_repair_backoff_is_bounded_and_failure_is_sanitized(self):
+        from tubescribe import workflow_dispatch as dispatch
+
+        with (
+            patch.object(dispatch, "enabled", return_value=True),
+            patch.object(dispatch, "_BOOTSTRAP_AT", 0),
+            patch.object(dispatch, "time") as clock,
+            patch.object(dispatch, "signal", AsyncMock(side_effect=RuntimeError("private"))) as signal,
+        ):
+            clock.monotonic.return_value = 10
+            with self.assertLogs(dispatch.__name__, level="WARNING") as logs:
+                dispatch.bootstrap(request_token="private")
+                clock.monotonic.return_value = 69
+                dispatch.bootstrap()
+            self.assertNotIn("private", str(logs.output))
+            self.assertIn("bootstrap", str(logs.output))
+            self.assertEqual(signal.await_count, 1)
+            signal.side_effect = None
+            signal.return_value = {"notified": True}
+            clock.monotonic.return_value = 70
+            dispatch.bootstrap()
+            self.assertEqual(signal.await_count, 2)
+            self.assertEqual(dispatch._BOOTSTRAP_AT, 970)
+
     def test_native_dispatch_deduplicates_live_runs_and_keeps_a_failed_wake_queued(self):
         from tubescribe import workflow_dispatch as dispatch
 
@@ -586,10 +657,9 @@ class DiscoveryBatch(unittest.TestCase):
 
         async def execute(operation, *arguments):
             nonlocal active, peak
-            if operation == "discovery_owner":
-                return "current"
-            if operation == "channels":
-                return ["channel-" + str(i) for i in range(19)]
+            if operation == "discovery_batch":
+                self.assertEqual(arguments, ("synthetic",))
+                return "current", ["channel-" + str(i) for i in range(19)]
             if operation == "discover":
                 active += 1
                 peak = max(active, peak)

@@ -739,8 +739,13 @@ speaker anchors and publications remain in the private archive.
 
 1. A discovery Workflow reads followed channels' public Atom feeds once an hour
    and adds catalogue entries without jobs or submissions. An owner visit
-   bootstraps it; a daily authenticated cron repairs a missing clock. The clock
-   rotates after eight cycles to bound its event log. A new deployment replaces the
+   checks the clock and starts a queue dispatcher only for pending or active
+   work in the manual or digest queue. Successful feed-triggered checks wait
+   15 minutes before repeating in the same process. Failed checks wait one minute.
+   Explicit selections still dispatch immediately. A daily authenticated cron
+   always requests both queue repair and a clock check when workflows are enabled.
+   Failed notifications log only the operation name. The clock rotates after
+   eight cycles to bound its event log. A new deployment replaces the
    discovery clock so feed fixes take effect immediately; already selected
    processing runs keep their existing ownership and saved results. Atom feeds contain recent
    uploads, so this incremental discovery does not replace historical backfill

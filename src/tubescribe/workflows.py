@@ -73,10 +73,9 @@ async def reconcile_queue():
 
 @wf.step(max_retries=3)
 async def discover_batch():
-    owner = await execute("discovery_owner", workflow.get_workflow_metadata().run_id)
+    owner, channels = await execute("discovery_batch", workflow.get_workflow_metadata().run_id)
     if owner != "current":
         return {"owner": owner}
-    channels = await execute("channels")
     semaphore = asyncio.Semaphore(4)
 
     async def check(channel):

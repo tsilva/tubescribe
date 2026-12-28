@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import os
 import threading
 import time
@@ -29,8 +30,9 @@ def bootstrap(*, request_token=None):
     with _BOOTSTRAP_LOCK:
         if time.monotonic() < _BOOTSTRAP_AT:
             return
-        if call("wake", request_token=request_token).get("notified"):
-            _BOOTSTRAP_AT = time.monotonic() + 900
+        notified = call("bootstrap", request_token=request_token).get("notified")
+        # A burst of feed reads must not turn a failed repair into a retry loop.
+        _BOOTSTRAP_AT = time.monotonic() + (900 if notified else 60)
 
 
 @contextmanager
@@ -121,7 +123,7 @@ async def maintain(*, clock=True):
     return {"configured": True, "notified": True, "started": started}
 
 
-async def signal(*, clock=True):
+async def signal(*, clock=True, owner_visit=False):
     """Admission requests only start coordination; they never wait for queue scans."""
     from .workflows import discovery_clock, dispatch_queue
 
@@ -130,6 +132,13 @@ async def signal(*, clock=True):
         operations.append(("cloud/control/discovery.json", "cloud-discovery-dispatch", discovery_clock))
     with archive() as store:
         for key, resource, operation in operations:
+            # Only an owner feed read may skip an empty dispatcher. Discovery
+            # still reconciles digests hourly and cron still forces a full wake.
+            if owner_visit and operation is dispatch_queue and not store.db.execute(
+                "SELECT 1 FROM submissions WHERE state IN ('queued','active') AND "
+                + lane_filter(True) + " LIMIT 1"
+            ).fetchone():
+                continue
             with lease(store.root, resource):
                 if not await running(store, key, current_deployment=operation is discovery_clock):
                     run = await workflow.start(operation)
@@ -142,14 +151,17 @@ def call(operation, *, request_token=None, **_):
         return {"configured": False}
     if operation == "status":
         return {"configured": True, "backend": "workflow", "media": "sandbox"}
-    if operation not in {"wake", "dispatch"}:
+    if operation not in {"wake", "dispatch", "bootstrap"}:
         raise ValueError("Unknown Workflow operation")
     try:
         from vercel.headers import HeadersContext
 
         with HeadersContext({"x-vercel-oidc-token": request_token} if request_token else None).use():
-            return asyncio.run(signal(clock=operation == "wake"))
+            return asyncio.run(signal(clock=operation != "dispatch", owner_visit=operation == "bootstrap"))
     except Exception:
         # Selection is committed already. Discovery and the daily repair cron
         # rescan this outbox even if dispatch acknowledgement was lost.
+        # Only the allowlisted operation is safe to log. Provider exceptions
+        # and request headers can contain private information.
+        logging.getLogger(__name__).warning("Workflow notification failed: %s", operation)
         return {"configured": True, "notified": False}
