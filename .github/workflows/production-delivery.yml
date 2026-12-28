@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: tsilva/.github/.github/workflows/production-ci-check.yml@e7832a2bc5ea79017e7bd51fa776a5fdfdc9ac7b
+    uses: tsilva/.github/.github/workflows/production-ci-check.yml@2847031508ac85758de6089ba3f90c90989c29b7
     with:
       verify-caller-boundaries: false
 
