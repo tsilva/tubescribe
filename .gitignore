@@ -20,8 +20,22 @@ models/
 *.mp4
 *.opus
 /INBOX.md
-/.local/repo-inbox/
-/.internal/
+/.local/
 
 /.runbox.yaml
 /src/tubescribe/_runvault/
+
+# Local library inputs and generated media
+*.srt
+*.vtt
+/channels.json
+/catalog.json
+/pending.json
+/last-crawl.json
+/briefings/
+/transcripts/
+.DS_Store
+/design-qa.md
+/collection.json
+/summaries/
+/reader.sqlite3*

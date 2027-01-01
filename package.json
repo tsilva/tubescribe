@@ -1,19 +1,8 @@
 {
   "name": "tubescribe-reader",
   "private": true,
-  "type": "module",
-  "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "build:reader": "node scripts/build-reader.mjs",
-    "check:reader": "node scripts/build-reader.mjs --check",
-    "test:reader": "node --test tests/*.test.mjs",
-    "build:media": "docker build --platform linux/amd64 --target cloud-media -t tubescribe-media .",
-    "verify:cloud": "scripts/verify-cloud-media"
-  },
-  "dependencies": {
-    "@neon/realtime": "0.1.1"
-  },
-  "devDependencies": {
-    "esbuild": "0.25.12"
+    "dev": "scripts/tubescribe dashboard serve",
+    "test": "scripts/verify"
   }
 }

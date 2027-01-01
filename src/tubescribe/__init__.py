@@ -1,1 +1,1 @@
-"""Local discovery, durable jobs, and remote ASR."""
+"""Local YouTube briefing and subtitle library."""
