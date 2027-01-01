@@ -22,7 +22,7 @@ On macOS or Linux with Python 3.11–3.13, run this from the checkout.
 scripts/tubescribe dashboard serve --port auto
 ```
 
-Open the printed loopback address. A new library starts empty. You can read saved material offline. The private library lives in Git-ignored `.local/library/` by default. Set `TUBESCRIBE_HOME` to choose another location and back it up separately.
+Open the printed loopback address. On macOS you can also [use a permanent bookmark](docs/guide.md#start-at-login-on-macos). A new library starts empty. You can read saved material offline. The private library lives in Git-ignored `.local/library/` by default. Set `TUBESCRIBE_HOME` to choose another location and back it up separately.
 
 ## Add your first channel
 

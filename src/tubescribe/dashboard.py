@@ -1,6 +1,8 @@
 """Loopback-only GET/HEAD reader. Every request sees a read-only SQLite snapshot."""
 
+import hashlib
 import re
+import select
 from contextlib import closing
 from datetime import date
 from html import escape as esc
@@ -13,6 +15,7 @@ from .library import LINK, reader
 
 ASSETS = Path(__file__).with_name("dashboard_assets")
 STATIC = {
+    "/refresh.js": ("refresh.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/logo.png": ("brand/header-96.png", "image/png"),
 }
@@ -290,7 +293,34 @@ def route(db, target):
     return ("text/html; charset=utf-8", html.encode(), None) if html else None
 
 
+def fingerprint(paths):
+    digest = hashlib.blake2s(digest_size=16)
+    for path in paths:
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            continue
+        digest.update(f"{path.name}:{info.st_ino}:{info.st_size}:{info.st_mtime_ns};".encode())
+    return digest.hexdigest()
+
+
+def source_version():
+    return fingerprint(sorted(ASSETS.parent.glob("*.py")))
+
+
+def revision(root):
+    # Stay stable across idle exits, including when a hidden tab becomes visible.
+    files = [root / "reader.sqlite3", root / "reader.sqlite3-wal"]
+    files.extend(ASSETS / name for name, _ in STATIC.values())
+    return hashlib.blake2s(f"{START}:{fingerprint(files)}".encode(), digest_size=16).hexdigest()
+
+
+START = source_version()
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10
+
     def log_message(self, *args):
         pass
 
@@ -301,21 +331,31 @@ class Handler(BaseHTTPRequestHandler):
             and self.headers.get("Sec-Fetch-Dest") != "document"
         ):
             return self.send_error(403)
+        version = revision(self.server.root)
         try:
-            with closing(reader(self.server.root)) as db:
-                db.execute("BEGIN")
-                result = route(db, self.path)
+            path = urlsplit(self.path).path
+            if path == "/revision":
+                result = ("text/plain", version.encode(), None)
+            elif path in STATIC:
+                result = route(None, self.path)
+            else:
+                with closing(reader(self.server.root)) as db:
+                    db.execute("BEGIN")
+                    result = route(db, self.path)
         except ValueError:
             return self.send_error(400)
         if not result:
             return self.send_error(404)
         mime, body, name = result
+        if mime.startswith("text/html"):
+            tag = f'<script src="/refresh.js" data-revision="{version}" defer></script>'
+            body = body.replace(b"</head>", tag.encode() + b"</head>", 1)
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Cache-Control", "no-store")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'none'; img-src 'self'; style-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
+            "default-src 'none'; connect-src 'self'; script-src 'self'; img-src 'self'; style-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
         )
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -334,11 +374,26 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = do_PUT = do_PATCH = do_DELETE = reject
 
 
-def serve(root, port):
-    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+class DashboardServer(ThreadingHTTPServer):
+    daemon_threads = False  # Finish active requests before releasing the process.
+
+
+def serve(root, port, launchd=False):
+    address = ("127.0.0.1", port)
+    with DashboardServer(address, Handler, bind_and_activate=not launchd) as server:
         server.root = root
+        if launchd:
+            from .activation import listener
+
+            server.socket.close()
+            server.socket = listener(port)
+            server.server_name, server.server_port = address
         print(f"http://127.0.0.1:{server.server_port}/", flush=True)
         try:
-            server.serve_forever()
+            while select.select([server], [], [], 30 if launchd else None)[0]:
+                # Leave the pending connection queued for a fresh interpreter.
+                if launchd and source_version() != START:
+                    return
+                server.handle_request()
         except KeyboardInterrupt:
             pass

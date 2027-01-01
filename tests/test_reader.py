@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tubescribe.archive import inspect_srt, save
 from tubescribe.cli import main
-from tubescribe.dashboard import Handler, route
+from tubescribe.dashboard import Handler, revision, route
 from tubescribe.library import reader
 
 CID = "UC" + "a" * 22
@@ -106,6 +106,14 @@ class ReaderTests(unittest.TestCase):
         self.assertNotIn(VID, self.cli("sources"))
         self.cli("check")
 
+    def test_revision_tracks_indexing_without_creating_data(self):
+        original = revision(self.library)
+        self.assertFalse(self.library.exists())
+        self.cli("migrate", self.source)
+        indexed = revision(self.library)
+        self.assertNotEqual(indexed, original)
+        self.assertEqual(indexed, revision(self.library))
+
     def test_http_boundaries(self):
         self.cli("migrate", self.source)
         with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
@@ -116,6 +124,9 @@ class ReaderTests(unittest.TestCase):
                 for method, path, status, headers in [
                     ("GET", "/", 200, {}),
                     ("HEAD", "/", 200, {}),
+                    ("GET", "/revision", 200, {}),
+                    ("GET", "/refresh.js", 200, {}),
+                    ("GET", "/revision", 403, {"Sec-Fetch-Site": "cross-site"}),
                     ("GET", "/../channels.json", 404, {}),
                     ("GET", "/reader.sqlite3", 404, {}),
                     ("GET", "/api/snapshot", 404, {}),
@@ -129,6 +140,17 @@ class ReaderTests(unittest.TestCase):
                         http.request(method, path, headers=headers)
                         result = http.getresponse()
                         self.assertEqual(result.status, status)
+                        if status == 200 and method == "GET":
+                            self.assertEqual(result.getheader("Cache-Control"), "no-store")
+                            self.assertIn(
+                                "script-src 'self'", result.getheader("Content-Security-Policy")
+                            )
+                            body = result.read()
+                            if path == "/":
+                                self.assertIn(b'src="/refresh.js"', body)
+                                self.assertIn(revision(self.library).encode(), body)
+                            if path == "/revision":
+                                self.assertEqual(body, revision(self.library).encode())
                         if method == "HEAD":
                             self.assertEqual(result.read(), b"")
             finally:

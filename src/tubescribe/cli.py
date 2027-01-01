@@ -39,6 +39,7 @@ def main(argv=None):
     cmd = commands.add_parser("dashboard")
     cmd.add_argument("action", choices=["serve"])
     cmd.add_argument("--port", default="auto")
+    cmd.add_argument("--launchd", action="store_true", help="Use the macOS login agent socket")
     args = parser.parse_args(argv)
     root = args.library.expanduser().resolve()
     if root.is_relative_to(REPO) and not root.is_relative_to(REPO / ".local"):
@@ -48,7 +49,10 @@ def main(argv=None):
     if args.command == "dashboard":
         from .dashboard import serve
 
-        return serve(root, 0 if args.port == "auto" else int(args.port))
+        port = 0 if args.port == "auto" else int(args.port)
+        if args.launchd and not 1 <= port <= 65535:
+            parser.error("--launchd requires a fixed port between 1 and 65535")
+        return serve(root, port, launchd=args.launchd)
     if getattr(args, "days", 7) <= 0:
         parser.error("Expected positive --days")
     os.umask(0o077)

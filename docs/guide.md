@@ -32,7 +32,20 @@ Append the generated `## Source index` with only the videos reviewed. These unti
 
 Run `scripts/tubescribe dashboard serve --port auto` or `npm run dev -- --port auto`. Open the printed address. The reader serves GET and HEAD on IPv4 loopback, uses read-only SQLite access and has no authentication. Other local users may reach the port. Do not expose it through a proxy or tunnel. Pages load local assets only. Following an external timestamp opens YouTube and can trigger Subtube there. Stop the foreground server with Ctrl+C.
 
-Briefings opens the latest issue. Topics links to sections across issues. Library searches titles, channels, summaries and transcript text. Channels filters the library. Each video page offers the original SRT and links to the corresponding times on YouTube. Reload after indexing.
+Briefings opens the latest issue. Topics links to sections across issues. Library searches titles, channels, summaries and transcript text. Channels filters the library. Each video page offers the original SRT and links to the corresponding times on YouTube. Visible pages check for new indexed material and local asset edits every 2.5 seconds. Checks pause in hidden tabs and while a search field has focus. Save a briefing and run `scripts/tubescribe index` to make it visible.
+
+### Start at login on macOS
+
+From a permanent checkout, run these commands as the signed-in user.
+
+```sh
+python3 scripts/install_dashboard_agent.py
+python3 scripts/install_dashboard_agent.py --check
+```
+
+Bookmark [TubeScribe](http://127.0.0.1:5182/). The per-user LaunchAgent reserves that IPv4 loopback port at login. Opening the bookmark or running `--check` wakes the reader. It exits after 30 seconds without requests and finishes any active responses. The next request after a Python edit loads fresh code. Collection and indexing remain separate operations.
+
+The installer records the current interpreter, checkout and library paths. It refuses to overwrite a different configuration. To remove or relocate the service, run `launchctl bootout "gui/$(id -u)/eu.tsilva.tubescribe.dashboard"` and remove only the matching `~/Library/LaunchAgents/eu.tsilva.tubescribe.dashboard.plist`. Rerun the installer from the new location if needed. Logs are in `~/Library/Logs/eu.tsilva.tubescribe.dashboard.log`.
 
 ## Import existing archives
 
